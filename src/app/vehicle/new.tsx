@@ -18,6 +18,7 @@ export default function NewVehicleScreen() {
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupMessage, setLookupMessage] = useState('');
   const [lastLookedUpPlate, setLastLookedUpPlate] = useState('');
+  const [lastBilledNotFoundPlate, setLastBilledNotFoundPlate] = useState('');
 
   async function fillFromPlate() {
     const normalizedPlate = plate.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -27,6 +28,10 @@ export default function NewVehicleScreen() {
     }
     if (normalizedPlate === lastLookedUpPlate) {
       setLookupMessage('Esta placa já foi consultada. Confira os dados preenchidos para evitar uma nova cobrança.');
+      return;
+    }
+    if (normalizedPlate === lastBilledNotFoundPlate) {
+      setLookupMessage('A consulta desta placa já foi cobrada, mas não encontrou dados. Não a repita para evitar outra cobrança. Preencha os dados manualmente.');
       return;
     }
     setLookingUp(true);
@@ -41,7 +46,18 @@ export default function NewVehicleScreen() {
       if (result.color) setColor(result.color);
       setLookupMessage(`${result.make} ${result.model} identificado. Confira os dados antes de salvar.`);
     } catch (error) {
-      setLookupMessage(error instanceof Error ? error.message : 'Não foi possível consultar essa placa. Preencha os dados manualmente.');
+      const callableError = error as { code?: unknown; details?: unknown; message?: unknown };
+      const code = typeof callableError.code === 'string' ? callableError.code : '';
+      const message = typeof callableError.message === 'string' ? callableError.message : '';
+      const details = callableError.details && typeof callableError.details === 'object'
+        ? callableError.details as { billable?: unknown }
+        : null;
+      if (details?.billable === true) setLastBilledNotFoundPlate(normalizedPlate);
+      if (code === 'functions/not-found' && /(?:\[404\]|not[_ -]?found)/i.test(message) && !/não encontramos dados/i.test(message)) {
+        setLookupMessage('A função de consulta não está publicada no Firebase. Publique lookupVehicleByPlate para habilitar a busca.');
+      } else {
+        setLookupMessage(message || 'Não foi possível consultar essa placa. Preencha os dados manualmente.');
+      }
     } finally {
       setLookingUp(false);
     }
@@ -63,7 +79,7 @@ export default function NewVehicleScreen() {
     <BackButton onPress={() => router.back()} /><Label style={styles.eyebrow}>{isOnboarding ? 'ETAPA 2 DE 2 · SEU CARRO' : 'SUA GARAGEM'}</Label><Label style={styles.title}>{isOnboarding ? 'Vamos cadastrar seu carro' : 'Adicionar veículo'}</Label><Label style={styles.subtitle}>Informe a placa para preencher os dados do veículo e confira antes de salvar.</Label>
     <Surface style={styles.form}><Field label="Placa" value={plate} onChangeText={(value) => { setPlate(value.toUpperCase()); setLookupMessage(''); }} placeholder="ABC1D23" autoCapitalize="characters" />
       <Button title={lookingUp ? 'Consultando…' : 'Buscar dados pela placa'} secondary icon={lookingUp ? <ActivityIndicator color={colors.highlight} /> : <Search size={16} color={colors.highlight} />} onPress={() => { void fillFromPlate(); }} loading={lookingUp} />
-      <Label style={styles.costNotice}>Consulta avulsa: R$ 0,10 por placa. A cobrança ocorre pelo provedor.</Label>
+      <Label style={styles.costNotice}>Consulta avulsa: R$ 0,10. O provedor também pode cobrar quando não encontra dados.</Label>
       {lookupMessage ? <Label style={styles.lookupMessage}>{lookupMessage}</Label> : null}
       <Field label="Marca" value={make} onChangeText={setMake} placeholder="Ex.: Honda" /><Field label="Modelo" value={model} onChangeText={setModel} placeholder="Ex.: Civic Touring" /><View style={styles.row}><Field label="Ano/modelo" value={year} onChangeText={setYear} placeholder="2022/2023" /><Field label="Quilometragem atual" value={odometer} onChangeText={setOdometer} placeholder="0" keyboardType="numeric" /></View><Field label="Cor (opcional)" value={color} onChangeText={setColor} placeholder="Prata" /></Surface>
     <Button title={saving ? 'Salvando…' : 'Salvar na minha garagem'} loading={saving} icon={<Save size={16} color={colors.background} />} onPress={() => { void save(); }} />

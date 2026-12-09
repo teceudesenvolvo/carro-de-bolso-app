@@ -36,22 +36,27 @@ export const lookupVehicleByPlate = onCall({ region, secrets: [vehicleLookupKey]
   } catch {
     throw new HttpsError('unavailable', 'Não foi possível acessar o serviço de consulta. Tente novamente.');
   }
-  if (response.status === 404) throw new HttpsError('not-found', 'Não encontramos dados para essa placa. Você pode preencher os dados manualmente.');
+  if (response.status === 404) {
+    throw new HttpsError('not-found', 'Não encontramos dados para essa placa. A consulta foi cobrada pelo provedor; não a repita para evitar outra cobrança.', { billable: true });
+  }
   if (response.status === 422) throw new HttpsError('invalid-argument', 'A placa não passou pela validação do provedor.');
   if (!response.ok) throw new HttpsError('unavailable', response.status === 402 ? 'O saldo da consulta por placa acabou.' : 'O serviço de consulta está indisponível.');
 
   const payload = await response.json() as { plate?: unknown; vehicle_info?: Record<string, unknown> | null };
   const vehicle = payload.vehicle_info;
   if (!vehicle || typeof vehicle.brand !== 'string' || typeof vehicle.model !== 'string') {
-    throw new HttpsError('not-found', 'Não encontramos dados para essa placa. Você pode preencher os dados manualmente.');
+    throw new HttpsError('not-found', 'Não encontramos dados para essa placa. A consulta foi cobrada pelo provedor; não a repita para evitar outra cobrança.', { billable: true });
   }
   const modelYear = vehicle.model_year;
-  const manufacturingYear = vehicle.manufacturing_year;
+  const manufacturingYear = vehicle.year;
+  if (typeof manufacturingYear !== 'number' && typeof modelYear !== 'number') {
+    throw new HttpsError('data-loss', 'O provedor não retornou o ano do veículo. Confira e preencha esse campo manualmente.');
+  }
   return {
     plate,
     make: vehicle.brand,
     model: vehicle.version && typeof vehicle.version === 'string' ? `${vehicle.model} ${vehicle.version}` : vehicle.model,
-    year: typeof manufacturingYear === 'number' && typeof modelYear === 'number' ? `${manufacturingYear}/${modelYear}` : String(modelYear ?? manufacturingYear ?? ''),
+    year: typeof manufacturingYear === 'number' && typeof modelYear === 'number' ? `${manufacturingYear}/${modelYear}` : String(modelYear ?? manufacturingYear),
     color: typeof vehicle.color === 'string' ? vehicle.color : '',
     fuel: typeof vehicle.fuel === 'string' ? vehicle.fuel : '',
   };
