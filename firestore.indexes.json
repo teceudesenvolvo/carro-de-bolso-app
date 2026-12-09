@@ -1,0 +1,22 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "partnerApplications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "subscriptionStatus", "order": "ASCENDING" },
+        { "fieldPath": "reviewStatus", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "fuelPrices",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "cityKey", "order": "ASCENDING" },
+        { "fieldPath": "uf", "order": "ASCENDING" },
+        { "fieldPath": "product", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
