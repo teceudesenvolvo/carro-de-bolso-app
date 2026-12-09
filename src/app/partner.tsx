@@ -3,9 +3,9 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, ArrowRight, Building2, Link2, MapPin, Megaphone } from 'lucide-react-native';
+import { ArrowRight, Building2, Link2, MapPin, Megaphone } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { Button, Label, Surface } from '@/components/ui';
+import { BackButton, Button, Label, Surface } from '@/components/ui';
 import { colors, radius, spacing } from '@/theme';
 
 const categories = ['Oficinas', 'Lava-jatos', 'Postos', 'Pneus', 'Autopeças'] as const;
@@ -60,7 +60,7 @@ export default function PartnerScreen() {
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
-      <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={styles.back}><ArrowLeft size={20} color={colors.text} /></Pressable>
+      <BackButton onPress={() => router.back()} />
       <View style={styles.icon}><Megaphone size={22} color={colors.background} /></View>
       <Label style={styles.eyebrow}>PARCEIROS AUTOMOTIVOS</Label>
       <Label style={styles.title}>Destaque seu negócio.</Label>
@@ -101,8 +101,7 @@ function Field({ control, name, icon, placeholder, keyboardType = 'default', aut
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingTop: 56, paddingBottom: 44, gap: 14 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  content: { padding: spacing.lg, paddingTop: 20, paddingBottom: 44, gap: 14 },
   icon: { width: 52, height: 52, borderRadius: 17, backgroundColor: colors.highlight, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: colors.highlight },
   title: { fontSize: 31, lineHeight: 38, fontWeight: '800', letterSpacing: -1, marginTop: -7 },
