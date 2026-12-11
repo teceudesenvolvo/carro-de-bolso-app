@@ -10,7 +10,7 @@ initializeApp();
 const db = getFirestore();
 const pagarmeKey = defineSecret('PAGARME_SECRET_KEY');
 const vehicleLookupKey = defineSecret('SIMPLES_API_KEY');
-const carpediaApiKey = defineSecret('CARPEDIA_API_KEY');
+const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const monthlyPriceCents = defineInt('PARTNER_MONTHLY_PRICE_CENTS', { default: 0 });
 const region = 'southamerica-east1';
 const applicationCollection = 'partnerApplications';
@@ -88,7 +88,7 @@ export const lookupVehicleByPlate = onCall({ region, secrets: [vehicleLookupKey]
   };
 });
 
-export const lookupMaintenancePlan = onCall({ region, secrets: [carpediaApiKey], timeoutSeconds: 60 }, async (request) => {
+export const lookupMaintenancePlan = onCall({ region, secrets: [geminiApiKey], timeoutSeconds: 90 }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta para consultar o plano de manutenção.');
   const vehicleId = typeof request.data?.vehicleId === 'string' ? request.data.vehicleId.trim() : '';
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(vehicleId)) throw new HttpsError('invalid-argument', 'Veículo inválido para vincular o plano.');
@@ -96,84 +96,102 @@ export const lookupMaintenancePlan = onCall({ region, secrets: [carpediaApiKey],
   const model = boundedText(request.data?.model, 1, 120);
   const year = boundedText(request.data?.year, 4, 20);
   if (!make || !model || !year || !/^\d{4}(?:\/\d{4})?$/.test(year)) throw new HttpsError('invalid-argument', 'Marca, modelo e ano são necessários para buscar o manual correto.');
-  const apiKey = carpediaApiKey.value();
-  if (!apiKey) throw new HttpsError('failed-precondition', 'A integração Carpedia ainda não está configurada no Firebase.');
+  const apiKey = geminiApiKey.value();
+  if (!apiKey) throw new HttpsError('failed-precondition', 'A chave Gemini ainda não está configurada no Firebase.');
   const vehicleRef = db.doc(`users/${request.auth.uid}/vehicles/${vehicleId}`);
   const idempotencyKey = stableUuid(`${request.auth.uid}:maintenance-ai:${vehicleId}`);
   const gate = await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(vehicleRef);
     if (!snapshot.exists) throw new HttpsError('not-found', 'O veículo não foi encontrado na garagem.');
     const vehicleData = snapshot.data() ?? {};
-    const generation = vehicleData.maintenancePlanGeneration as { status?: unknown; result?: unknown; startedAt?: unknown } | undefined;
-    if (generation?.status === 'complete' && generation.result && typeof generation.result === 'object') {
+    const generation = vehicleData.maintenancePlanGeneration as { status?: unknown; provider?: unknown; result?: unknown; startedAt?: unknown } | undefined;
+    if (generation?.status === 'complete' && generation.provider === 'gemini' && generation.result && typeof generation.result === 'object') {
       return { cached: generation.result as MaintenancePlanResult };
     }
     if (generation?.status === 'processing' && typeof generation.startedAt === 'number' && Date.now() - generation.startedAt < 5 * 60 * 1000) {
       throw new HttpsError('aborted', 'O plano deste veículo já está sendo gerado. Aguarde alguns instantes.');
     }
-    transaction.set(vehicleRef, { maintenancePlanGeneration: { status: 'processing', idempotencyKey, startedAt: Date.now() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    transaction.set(vehicleRef, { maintenancePlanGeneration: { status: 'processing', provider: 'gemini', idempotencyKey, startedAt: Date.now() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     return { cached: null };
   });
   if (gate.cached) return gate.cached;
   const prompt = [
-    `Consulte a tabela do manual do proprietário para ${make} ${model}, ano/modelo ${year}.`,
-    'Extraia o plano de manutenção previsto pelo fabricante, incluindo todos os serviços e intervalos por quilometragem e/ou tempo.',
-    'Registre condições de uso severo separadamente e preserve a regra “o que ocorrer primeiro” quando o manual a indicar.',
-    'Responda somente com JSON válido neste formato: {"items":[{"title":"nome do serviço","intervalKm":15000,"intervalMonths":12,"conditions":"condição ou vazio","manualReference":"página ou seção"}],"limitations":[]}.',
-    'Não invente especificações nem complete lacunas. Se não localizar o manual exato para esta versão/ano, retorne items vazio e explique a limitação. Inclua apenas intervalos explícitos no manual.',
+    `Pesquise o plano de manutenção oficial para ${make} ${model}, ano/modelo ${year}, priorizando o manual do proprietário disponibilizado pelo fabricante.`,
+    'Use a busca na web para localizar e conferir fontes primárias do fabricante. Extraia os serviços previstos e intervalos explícitos por quilometragem e/ou tempo.',
+    'Preserve as regras de uso severo e “o que ocorrer primeiro” somente quando a fonte consultada as declarar.',
+    'Não invente intervalos, fluídos, especificações nem complete lacunas. Não trate resultados de busca, fóruns ou sites de terceiros como se fossem o manual oficial.',
+    'Se não localizar uma fonte oficial que corresponda ao veículo e ano, retorne items vazio e explique a limitação. Inclua o título e URL de cada fonte efetivamente consultada.',
   ].join(' ');
   let response: Response;
   try {
-    response = await fetch('https://api.carpedia.com.br/api/v2/chat/completions', {
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        'Idempotency-Key': idempotencyKey,
       },
-      body: JSON.stringify({ model: 'carpedia-flex', messages: [{ role: 'user', content: prompt }], stream: false }),
-      signal: AbortSignal.timeout(45_000),
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+                title: { type: 'STRING' }, intervalKm: { type: 'INTEGER', nullable: true },
+                intervalMonths: { type: 'INTEGER', nullable: true }, conditions: { type: 'STRING' },
+                manualReference: { type: 'STRING' },
+              }, required: ['title', 'intervalKm', 'intervalMonths', 'conditions', 'manualReference'] } },
+              limitations: { type: 'ARRAY', items: { type: 'STRING' } },
+            },
+            required: ['items', 'limitations'],
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(75_000),
     });
   } catch {
-    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Carpedia indisponível' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    throw new HttpsError('unavailable', 'Não foi possível acessar a IA Carpedia. Tente novamente.');
-  }
-  if (response.status === 402) {
-    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Saldo Carpedia insuficiente' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    throw new HttpsError('resource-exhausted', 'A conta Carpedia não tem saldo disponível para a IA.');
-  }
-  if (response.status === 401 || response.status === 403) {
-    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Chave Carpedia sem acesso ao Copiloto' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    throw new HttpsError('failed-precondition', 'A chave Carpedia está inválida ou sem acesso ao Copiloto.');
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: 'Gemini indisponível' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('unavailable', 'Não foi possível acessar a IA Gemini. Tente novamente.');
   }
   if (!response.ok) {
-    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: `Carpedia HTTP ${response.status}` }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    throw new HttpsError('unavailable', `A IA Carpedia respondeu com erro (${response.status}).`);
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: `Gemini HTTP ${response.status}` }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError(response.status === 401 || response.status === 403 ? 'failed-precondition' : response.status === 429 ? 'resource-exhausted' : 'unavailable', `A IA Gemini respondeu com erro (${response.status}).`);
   }
   let payload: {
-    id?: unknown;
-    choices?: Array<{ message?: { content?: unknown } }>;
-    carpedia?: { interacaoId?: unknown; cobranca?: unknown; evidencias?: unknown; limitacoes?: unknown };
+    candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> }; groundingMetadata?: { groundingChunks?: Array<{ web?: { title?: unknown; uri?: unknown } }>; searchEntryPoint?: { renderedContent?: unknown } } }>;
+    usageMetadata?: unknown;
   };
   try {
     payload = await response.json() as typeof payload;
   } catch {
-    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Resposta Carpedia inválida' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    throw new HttpsError('data-loss', 'A IA Carpedia retornou uma resposta que o app não conseguiu ler.');
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: 'Resposta Gemini inválida' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('data-loss', 'A IA Gemini retornou uma resposta que o app não conseguiu ler.');
   }
-  const answer = payload.choices?.[0]?.message?.content;
+  const answer = payload.candidates?.[0]?.content?.parts?.map((part) => typeof part.text === 'string' ? part.text : '').join('').trim();
   if (typeof answer !== 'string' || !answer.trim()) {
-    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Resposta da IA vazia' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    throw new HttpsError('data-loss', 'A IA Carpedia não retornou um plano legível.');
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: 'Resposta da IA vazia' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('data-loss', 'A IA Gemini não retornou um plano legível.');
   }
+  let parsedAnswer: { items?: unknown; limitations?: unknown };
+  try { parsedAnswer = JSON.parse(answer) as typeof parsedAnswer; }
+  catch {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: 'JSON Gemini inválido' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('data-loss', 'A IA Gemini retornou um plano em formato inválido.');
+  }
+  const evidence = (payload.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []).flatMap((chunk) => {
+    const web = chunk.web;
+    return typeof web?.title === 'string' && typeof web.uri === 'string' ? [{ title: web.title, url: web.uri }] : [];
+  });
   const result = {
-    requestId: typeof payload.carpedia?.interacaoId === 'string' ? payload.carpedia.interacaoId : typeof payload.id === 'string' ? payload.id : undefined,
-    data: { answer: answer.trim(), evidence: Array.isArray(payload.carpedia?.evidencias) ? payload.carpedia.evidencias : [], limitations: Array.isArray(payload.carpedia?.limitacoes) ? payload.carpedia.limitacoes : [] },
-    receipt: payload.carpedia?.cobranca ?? null,
+    requestId: randomUUID(),
+    data: { answer, evidence, limitations: Array.isArray(parsedAnswer.limitations) ? parsedAnswer.limitations : [], usage: payload.usageMetadata ?? null },
   };
-  const savedPlan = { provider: 'Carpedia Copiloto', requestId: result.requestId ?? null, data: result.data, receipt: result.receipt, sourceUrl: 'https://www.carpedia.com.br/copiloto', receivedAt: new Date().toISOString() };
-  await vehicleRef.set({ maintenancePlan: savedPlan, maintenancePlanGeneration: { status: 'complete', idempotencyKey, startedAt: null, result }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  const receivedAt = new Date().toISOString();
+  const savedPlan = { provider: 'Google Gemini', requestId: result.requestId, data: result.data, sourceUrl: evidence[0]?.url ?? null, receivedAt };
+  await vehicleRef.set({ maintenancePlan: savedPlan, maintenancePlanGeneration: { status: 'complete', provider: 'gemini', idempotencyKey, startedAt: null, result, completedAt: receivedAt }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   return result;
 });
 
@@ -397,7 +415,9 @@ export const refreshAnpFuelPrices = onSchedule({
     },
     {
       url: 'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/qus/ultimas-4-semanas-diesel-gnv.csv',
-      products: [['diesel_s10', /diesel.*s-?10/i], ['diesel_s500', /diesel.*s-?500/i], ['gnv', /gnv|gas\s+natural\s+veicular/i]],
+      // ANP labels vary between "Diesel S-500", "Óleo Diesel B S 500"
+      // and other punctuation/spacing variants in the published CSVs.
+      products: [['diesel_s10', /diesel.*s\s*-?\s*10/i], ['diesel_s500', /diesel.*s\s*-?\s*500/i], ['gnv', /gnv|gas\s+natural\s+veicular/i]],
     },
   ];
   let imported = 0;

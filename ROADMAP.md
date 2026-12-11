@@ -23,8 +23,8 @@
 ## Incremento 3 — Manutenção e custos
 
 - [x] Estrutura de lembretes de manutenção por veículo, sincronizada com Firestore.
-- [x] Integração server-side planejada para consulta do plano Carpedia com chave secreta, controle de idempotência e confirmação explícita de cobrança.
-- [ ] Configurar chave/escopo Carpedia, validar resposta de manutenção real e transformar os itens retornados em lembretes estruturados.
+- [x] Integração server-side do plano de manutenção via Gemini, com busca na web, chave secreta e cache por veículo no Firestore.
+- [ ] Configurar `GEMINI_API_KEY`, publicar a Function e validar uma consulta real do manual por veículo.
 - [ ] Validar permissões/licença e cobertura dos planos por marca/modelo/ano.
 - [ ] Agendar notificações locais por data; lembretes por km dependem de atualizar a quilometragem do veículo.
 - [ ] Registrar abastecimentos completos/parciais e calcular consumo.

@@ -33,7 +33,7 @@ O comando `npm run ios` usa `scripts/run-ios.sh`, que ajusta o `PATH` para local
 - Prévia de área administrativa para parceiros: clientes, orçamentos, vendas e formas de cobrança.
 - Consulta semanal de preços coletados pela ANP (requer Functions implantadas e importação agendada).
 - Calculadora local editável de comparação gasolina/etanol.
-- Programação de manutenção por veículo, com lembretes no Firestore e consulta opcional de plano pela API Carpedia.
+- Programação de manutenção por veículo, com plano pesquisado por IA, referências salvas no Firestore e reutilização sem nova geração.
 - Cadastro, garagem, despesas e área administrativa persistidos por usuário no Firestore.
 - Registro de token Expo Push após o usuário conceder permissão em Perfil > Notificações.
 
@@ -54,7 +54,16 @@ O app salva perfil em `users/{uid}`, veículos em `users/{uid}/vehicles`, despes
 
 ## Plano e lembretes de manutenção
 
-Ao salvar um veículo, o app pode gerar o plano com o Copiloto IA da Carpedia, usando marca/modelo/ano e sem enviar a placa. A resposta, evidências, limitações e etapas estruturadas ficam em `users/{uid}/vehicles/{vehicleId}` e `maintenanceSchedule`; o backend retorna o resultado em cache ao reabrir para não repetir a geração. A consulta pode ser cobrada conforme modelo e conta. Configure `CARPEDIA_API_KEY` no Secret Manager e publique `lookupMaintenancePlan`. A linha do tempo só cria etapas quando há intervalos explícitos; confira a recomendação no manual do fabricante. A data da última manutenção ainda é necessária para calcular vencimentos por tempo. Notificações locais de data podem ser agendadas após definir uma base; alertas por km dependem de atualização confiável do odômetro. Rastreamento automático por conexão genérica ao som Bluetooth não está implementado.
+Ao salvar um veículo, o backend consulta o Google Gemini com busca na web, priorizando fontes oficiais para marca/modelo/ano e sem enviar a placa. A resposta, referências, limitações e etapas estruturadas ficam em `users/{uid}/vehicles/{vehicleId}` e `maintenanceSchedule`; o backend devolve o resultado em cache para aquele veículo e não faz nova geração quando a pessoa reabre o plano. Configure `GEMINI_API_KEY` como secret no Firebase Functions e publique `lookupMaintenancePlan`. A busca e a geração podem gerar cobrança conforme a conta e o uso; consulte os [preços atuais do Gemini API](https://ai.google.dev/gemini-api/docs/pricing). A linha do tempo só cria etapas com intervalos explícitos; confira as fontes e o manual do fabricante. Se não houver manual oficial confirmado, a IA deve retornar a limitação em vez de completar lacunas. A data da última manutenção ainda é necessária para calcular vencimentos por tempo. Notificações locais de data podem ser agendadas após definir uma base; alertas por km dependem de atualização confiável do odômetro. Rastreamento automático por conexão genérica ao som Bluetooth não está implementado.
+
+Para configurar e publicar a geração do plano:
+
+```bash
+firebase functions:secrets:set GEMINI_API_KEY --project carro-de-bolso-bdc68
+firebase deploy --only functions:lookupMaintenancePlan --project carro-de-bolso-bdc68
+```
+
+Crie a chave no [Google AI Studio](https://aistudio.google.com/app/apikey); não a coloque em `.env` nem em uma variável `EXPO_PUBLIC_`.
 
 ## Consulta de veículo pela placa
 

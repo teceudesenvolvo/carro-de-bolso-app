@@ -55,7 +55,7 @@ export type MaintenanceScheduleRecord = {
   intervalMonths: number | null;
   notes?: string;
   status: 'scheduled' | 'completed' | 'dismissed';
-  source: 'carpedia' | 'manual';
+  source: 'ai' | 'manual';
   sourceName?: string;
   sourceUrl?: string;
   sourceUpdatedAt?: string;
@@ -139,7 +139,7 @@ export async function saveMaintenancePlan(uid: string, vehicleId: string, plan: 
 export async function saveGeneratedMaintenanceItems(uid: string, vehicleId: string, items: Omit<MaintenanceScheduleRecord, 'id'>[]) {
   await Promise.all(items.map((item, index) => {
     const stablePart = item.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'item';
-    const reference = doc(database(), 'users', uid, 'vehicles', vehicleId, 'maintenanceSchedule', `carpedia-${stablePart}-${item.intervalKm ?? 'km'}-${item.intervalMonths ?? 'meses'}-${index}`);
+    const reference = doc(database(), 'users', uid, 'vehicles', vehicleId, 'maintenanceSchedule', `ai-${stablePart}-${item.intervalKm ?? 'km'}-${item.intervalMonths ?? 'meses'}-${index}`);
     return setDoc(reference, { ...item, updatedAt: serverTimestamp(), createdAt: serverTimestamp() }, { merge: true });
   }));
 }

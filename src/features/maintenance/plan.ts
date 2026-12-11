@@ -66,9 +66,8 @@ function parseRecord(record: RecordValue, fallback: string): Recommendation | nu
     intervalMonths,
     ...(extraNotes ? { notes: extraNotes } : {}),
     status: 'scheduled',
-    source: 'carpedia',
-    sourceName: 'Copiloto Carpedia · confira o manual do fabricante',
-    sourceUrl: 'https://www.carpedia.com.br/copiloto',
+    source: 'ai',
+    sourceName: 'Plano gerado por IA · confira o manual do fabricante',
     sourceUpdatedAt: new Date().toISOString(),
   };
 }

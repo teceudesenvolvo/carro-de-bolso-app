@@ -36,7 +36,7 @@ export default function RootLayout() {
     }).catch(() => undefined);
   }, []);
 
-  const isPublicRoute = ['index', 'auth', 'onboarding'].includes(segments[0]);
+  const isPublicRoute = ['index', 'auth', 'onboarding', 'fuel-prices'].includes(segments[0]);
 
   if (!authInitialized) {
     return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.highlight} /></View>;
@@ -47,6 +47,7 @@ export default function RootLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade' }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="fuel-prices" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="auth" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="partner" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="services/[placeId]" options={{ animation: 'slide_from_right' }} />

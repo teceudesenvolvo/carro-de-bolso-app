@@ -80,7 +80,7 @@ export default function NewVehicleScreen() {
       try {
         const plan = await lookupMaintenancePlan(vehicleId, make.trim(), model.trim(), year.trim());
         const receivedAt = new Date().toISOString();
-        const savedPlan = { provider: 'Carpedia Copiloto', requestId: plan.requestId ?? null, data: plan.data, receipt: plan.receipt ?? null, sourceUrl: 'https://www.carpedia.com.br/copiloto', receivedAt };
+        const savedPlan = { provider: 'Google Gemini', requestId: plan.requestId ?? null, data: plan.data, sourceUrl: Array.isArray(plan.data.evidence) && typeof plan.data.evidence[0]?.url === 'string' ? plan.data.evidence[0].url : null, receivedAt };
         await saveMaintenancePlan(uid, vehicleId, savedPlan);
         const recommendations = extractMaintenanceRecommendations(plan.data).map((item) => ({ ...item, dueOdometer: nextOdometerOccurrence(Number(odometer), item.intervalKm), sourceUpdatedAt: receivedAt }));
         if (recommendations.length) await saveGeneratedMaintenanceItems(uid, vehicleId, recommendations);

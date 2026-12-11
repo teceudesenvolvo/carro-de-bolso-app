@@ -40,7 +40,7 @@ export default function HomeScreen() {
     </Surface>
 
     <SectionTitle title="Acesso rápido" />
-    <View style={styles.quickGrid}><QuickAction icon={<Fuel size={18} color={colors.highlight} />} title="Preços de combustível" onPress={() => router.push('/(tabs)/fuel-prices')} /><QuickAction icon={<Wrench size={18} color={colors.highlight} />} title="Serviços próximos" onPress={() => router.push('/(tabs)/services')} /><QuickAction icon={<Plus size={18} color={colors.highlight} />} title="Registrar despesa" onPress={() => router.push('/expense/new')} /><QuickAction icon={<CarFront size={18} color={colors.highlight} />} title="Adicionar veículo" onPress={() => router.push('/vehicle/new')} /></View>
+    <View style={styles.quickGrid}><QuickAction icon={<Fuel size={18} color={colors.highlight} />} title="Preços de combustível" onPress={() => router.push('/fuel-prices')} /><QuickAction icon={<Wrench size={18} color={colors.highlight} />} title="Serviços próximos" onPress={() => router.push('/(tabs)/services')} /><QuickAction icon={<Plus size={18} color={colors.highlight} />} title="Registrar despesa" onPress={() => router.push('/expense/new')} /><QuickAction icon={<CarFront size={18} color={colors.highlight} />} title="Adicionar veículo" onPress={() => router.push('/vehicle/new')} /></View>
     {!uid ? <Pressable accessibilityRole="button" onPress={() => router.push('/auth')} style={styles.signIn}><Label style={styles.signInText}>Entre para sincronizar sua garagem</Label><ArrowRight size={15} color={colors.background} /></Pressable> : null}
     <View style={{ height: 100 }} />
   </ScrollView>;

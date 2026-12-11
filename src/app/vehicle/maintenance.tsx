@@ -42,14 +42,14 @@ export default function VehicleMaintenanceScreen() {
 
   async function fetchPlan() {
     if (!uid || !id || !vehicle) return;
-    Alert.alert('Gerar plano com IA', 'A chamada ao Copiloto Carpedia pode gerar cobrança conforme o modelo e a conta. A IA pode errar; confira as referências do manual antes de executar os serviços.', [
+    Alert.alert('Gerar plano com IA', 'A IA pesquisa o plano de manutenção para este modelo e ano. O resultado é salvo no Firestore e reutilizado para não gerar uma nova consulta. Confira as fontes e o manual do fabricante antes de executar os serviços.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Consultar', onPress: () => { void (async () => {
         setConsulting(true); setError('');
         try {
           const result = await lookupMaintenancePlan(id, vehicle.make, vehicle.model, vehicle.year);
           const receivedAt = new Date().toISOString();
-          const savedPlan = { provider: 'Carpedia Copiloto', requestId: result.requestId ?? null, data: result.data, receipt: result.receipt ?? null, sourceUrl: 'https://www.carpedia.com.br/copiloto', receivedAt };
+          const savedPlan = { provider: 'Google Gemini', requestId: result.requestId ?? null, data: result.data, sourceUrl: Array.isArray(result.data.evidence) && typeof result.data.evidence[0]?.url === 'string' ? result.data.evidence[0].url : null, receivedAt };
           await saveMaintenancePlan(uid, id, savedPlan);
           const recommendations = extractMaintenanceRecommendations(result.data).map((item) => ({ ...item, dueOdometer: nextOdometerOccurrence(vehicle.currentOdometer, item.intervalKm), sourceUpdatedAt: receivedAt }));
           if (recommendations.length) await saveGeneratedMaintenanceItems(uid, id, recommendations);
@@ -157,10 +157,10 @@ export default function VehicleMaintenanceScreen() {
       {!planReady ? <Surface style={styles.provider}>
         <View style={styles.providerIcon}><Wrench size={18} color={colors.highlight} /></View>
         <Label style={styles.sectionHeading}>Montar plano do veículo</Label>
-        <Label style={styles.copy}>A IA Carpedia busca o manual correspondente a marca, modelo e ano. A resposta será guardada no Firestore e reutilizada para este veículo.</Label>
-        <Button title={consulting ? 'Gerando plano…' : 'Gerar plano com IA Carpedia'} secondary loading={consulting} icon={consulting ? undefined : <Wrench size={16} color={colors.highlight} />} onPress={() => { void fetchPlan(); }} />
-        <Label style={styles.source}>A consulta de IA pode gerar cobrança na sua conta Carpedia. A confirmação continua necessária.</Label>
-      </Surface> : <Surface style={styles.planSummary}><View style={styles.planSummaryIcon}><Check size={17} color={colors.highlight} /></View><View style={{ flex: 1 }}><Label style={styles.planSummaryTitle}>Plano salvo para este veículo</Label><Label style={styles.source}>Fonte: Carpedia · {typeof plan?.receivedAt === 'string' ? new Date(plan.receivedAt).toLocaleDateString('pt-BR') : 'data não informada'}</Label></View></Surface>}
+        <Label style={styles.copy}>A IA pesquisa fontes oficiais para este modelo e ano. A resposta e as referências ficam salvas no Firestore e são reutilizadas para este veículo.</Label>
+        <Button title={consulting ? 'Gerando plano…' : 'Gerar plano com IA'} secondary loading={consulting} icon={consulting ? undefined : <Wrench size={16} color={colors.highlight} />} onPress={() => { void fetchPlan(); }} />
+        <Label style={styles.source}>A IA pode errar ou não encontrar o manual exato. Confira as fontes antes de executar os serviços.</Label>
+      </Surface> : <Surface style={styles.planSummary}><View style={styles.planSummaryIcon}><Check size={17} color={colors.highlight} /></View><View style={{ flex: 1 }}><Label style={styles.planSummaryTitle}>Plano salvo para este veículo</Label><Label style={styles.source}>Fonte: Google Gemini · {typeof plan?.receivedAt === 'string' ? new Date(plan.receivedAt).toLocaleDateString('pt-BR') : 'data não informada'}</Label></View></Surface>}
 
       <View style={styles.listHeading}><View><Label style={styles.sectionHeading}>Linha do tempo</Label><Label style={styles.copy}>{scheduledItems.length ? `${scheduledItems.length} itens previstos pelo plano` : 'Nenhum intervalo estruturado foi retornado pelo provedor.'}</Label></View><Bell size={18} color={colors.highlight} /></View>
       {scheduledItems.map((item, index) => <View key={item.id} style={styles.timelineRow}><View style={styles.timelineRail}><View style={styles.timelineDot} />{index < scheduledItems.length - 1 ? <View style={styles.timelineLine} /> : null}</View><Surface style={styles.item}><View style={styles.itemTop}><View style={styles.itemIcon}><CalendarDays size={16} color={colors.highlight} /></View><View style={{ flex: 1 }}><Label style={styles.itemTitle}>{item.title}</Label><Label style={styles.itemDetail}>{item.dueOdometer !== null ? `Próxima aos ${item.dueOdometer.toLocaleString('pt-BR')} km` : 'Quilometragem ainda não indicada'}</Label><Label style={styles.source}>{[item.intervalKm ? `a cada ${item.intervalKm.toLocaleString('pt-BR')} km` : '', item.intervalMonths ? `a cada ${item.intervalMonths} meses` : ''].filter(Boolean).join(' ou ') || item.sourceName || 'Intervalo conforme manual'}</Label>{item.intervalMonths && !item.dueDate ? <Label style={styles.dateBaseline}>Data da última manutenção necessária para calcular o prazo por tempo.</Label> : null}{item.notes ? <Label style={styles.source}>{item.notes}</Label> : null}</View><Pressable accessibilityRole="button" accessibilityLabel={`Marcar ${item.title} como concluído`} onPress={() => { void markDone(item); }} style={styles.done}><Check size={17} color={colors.highlight} /></Pressable></View></Surface></View>)}
