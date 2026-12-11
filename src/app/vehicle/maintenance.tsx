@@ -49,7 +49,8 @@ export default function VehicleMaintenanceScreen() {
         try {
           const result = await lookupMaintenancePlan(id, vehicle.make, vehicle.model, vehicle.year);
           const receivedAt = new Date().toISOString();
-          const savedPlan = { provider: 'Google Gemini', requestId: result.requestId ?? null, data: result.data, sourceUrl: Array.isArray(result.data.evidence) && typeof result.data.evidence[0]?.url === 'string' ? result.data.evidence[0].url : null, receivedAt };
+          const planSources = Array.isArray(result.data.sources) ? result.data.sources : result.data.evidence;
+          const savedPlan = { provider: 'Google Gemini', requestId: result.requestId ?? null, data: result.data, sourceUrl: Array.isArray(planSources) && typeof planSources[0]?.url === 'string' ? planSources[0].url : null, receivedAt };
           await saveMaintenancePlan(uid, id, savedPlan);
           const recommendations = extractMaintenanceRecommendations(result.data).map((item) => ({ ...item, dueOdometer: nextOdometerOccurrence(vehicle.currentOdometer, item.intervalKm), sourceUpdatedAt: receivedAt }));
           if (recommendations.length) await saveGeneratedMaintenanceItems(uid, id, recommendations);
@@ -198,7 +199,7 @@ function PlanPreview({ data }: { data: unknown }) {
     const jsonText = answer.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
     try { const parsed = JSON.parse(jsonText) as unknown; if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) structuredAnswer = parsed as Record<string, unknown>; } catch { /* Render the assistant's text when it is not JSON. */ }
   }
-  const evidence = formatSourceValues(record.evidence);
+  const evidence = formatSourceValues(record.sources).length ? formatSourceValues(record.sources) : formatSourceValues(record.evidence);
   const limitations = [...formatSourceValues(record.limitations), ...formatSourceValues(structuredAnswer?.limitations)];
   return <View style={styles.planPreview}>
     {answer && !structuredAnswer ? <Label style={styles.planLine}>{answer}</Label> : null}

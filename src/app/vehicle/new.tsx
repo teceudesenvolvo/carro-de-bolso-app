@@ -9,6 +9,39 @@ import { extractMaintenanceRecommendations, nextOdometerOccurrence } from '@/fea
 import { useAppStore } from '@/stores/app-store';
 import { colors, radius, spacing } from '@/theme';
 
+function plateLookupErrorMessage(error: unknown) {
+  const callableError = error as { code?: unknown; details?: unknown; message?: unknown };
+  const code = typeof callableError?.code === 'string' ? callableError.code.replace(/^functions\//, '') : '';
+  const message = typeof callableError?.message === 'string' ? callableError.message.trim() : '';
+  const details = callableError?.details && typeof callableError.details === 'object'
+    ? callableError.details as { billable?: unknown }
+    : null;
+
+  if (details?.billable === true || /não encontramos dados para essa placa/i.test(message)) {
+    return { message: 'Não encontramos os dados desta placa. Para evitar uma nova cobrança, confira a placa e preencha os dados do veículo manualmente.', billedNotFound: true };
+  }
+  if (code === 'not-found' || /not[- ]found\s*\[?404\]?|\b404\b/i.test(message)) {
+    return { message: 'Não foi possível obter os dados desta placa agora. Confira a placa ou preencha os dados do veículo manualmente.', billedNotFound: false };
+  }
+  if (code === 'invalid-argument') {
+    return { message: 'Confira a placa e tente novamente. Use o padrão ABC1234 ou ABC1D23.', billedNotFound: false };
+  }
+  if (code === 'unauthenticated') {
+    return { message: 'Entre na sua conta para consultar a placa.', billedNotFound: false };
+  }
+  if (code === 'resource-exhausted') {
+    return { message: 'O serviço atingiu o limite de consultas. Tente novamente mais tarde ou preencha os dados manualmente.', billedNotFound: false };
+  }
+  if (code === 'failed-precondition') {
+    return { message: 'A consulta de placa está indisponível no momento. Você pode preencher os dados do veículo manualmente.', billedNotFound: false };
+  }
+  if (code === 'unavailable' || code === 'deadline-exceeded') {
+    return { message: 'O serviço de consulta está temporariamente indisponível. Tente novamente mais tarde ou preencha os dados manualmente.', billedNotFound: false };
+  }
+  const looksTechnical = /(?:functions\/|\b(?:internal|unknown|unavailable|failed-precondition|deadline-exceeded)\b|\b\d{3}\b)/i.test(message);
+  return { message: looksTechnical || !message ? 'Não foi possível consultar essa placa. Confira os dados ou preencha o veículo manualmente.' : message, billedNotFound: false };
+}
+
 export default function NewVehicleScreen() {
   const { onboarding } = useLocalSearchParams<{ onboarding?: string }>();
   const isOnboarding = onboarding === '1';
@@ -50,17 +83,9 @@ export default function NewVehicleScreen() {
       setLookupMessage(`${result.make} ${result.model} identificado. Confira os dados antes de salvar.`);
     } catch (error) {
       const callableError = error as { code?: unknown; details?: unknown; message?: unknown };
-      const code = typeof callableError.code === 'string' ? callableError.code : '';
-      const message = typeof callableError.message === 'string' ? callableError.message : '';
-      const details = callableError.details && typeof callableError.details === 'object'
-        ? callableError.details as { billable?: unknown }
-        : null;
-      if (details?.billable === true) setLastBilledNotFoundPlate(normalizedPlate);
-      if (code === 'functions/not-found' && /(?:\[404\]|not[_ -]?found)/i.test(message) && !/não encontramos dados/i.test(message)) {
-        setLookupMessage('A função de consulta não está publicada no Firebase. Publique lookupVehicleByPlate para habilitar a busca.');
-      } else {
-        setLookupMessage(message || 'Não foi possível consultar essa placa. Preencha os dados manualmente.');
-      }
+      const formatted = plateLookupErrorMessage(error);
+      if (formatted.billedNotFound || (callableError.details && typeof callableError.details === 'object' && (callableError.details as { billable?: unknown }).billable === true)) setLastBilledNotFoundPlate(normalizedPlate);
+      setLookupMessage(formatted.message);
     } finally {
       setLookingUp(false);
     }
@@ -80,7 +105,8 @@ export default function NewVehicleScreen() {
       try {
         const plan = await lookupMaintenancePlan(vehicleId, make.trim(), model.trim(), year.trim());
         const receivedAt = new Date().toISOString();
-        const savedPlan = { provider: 'Google Gemini', requestId: plan.requestId ?? null, data: plan.data, sourceUrl: Array.isArray(plan.data.evidence) && typeof plan.data.evidence[0]?.url === 'string' ? plan.data.evidence[0].url : null, receivedAt };
+        const planSources = Array.isArray(plan.data.sources) ? plan.data.sources : plan.data.evidence;
+        const savedPlan = { provider: 'Google Gemini', requestId: plan.requestId ?? null, data: plan.data, sourceUrl: Array.isArray(planSources) && typeof planSources[0]?.url === 'string' ? planSources[0].url : null, receivedAt };
         await saveMaintenancePlan(uid, vehicleId, savedPlan);
         const recommendations = extractMaintenanceRecommendations(plan.data).map((item) => ({ ...item, dueOdometer: nextOdometerOccurrence(Number(odometer), item.intervalKm), sourceUpdatedAt: receivedAt }));
         if (recommendations.length) await saveGeneratedMaintenanceItems(uid, vehicleId, recommendations);

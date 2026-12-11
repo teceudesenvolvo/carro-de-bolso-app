@@ -92,10 +92,6 @@ export const lookupMaintenancePlan = onCall({ region, secrets: [geminiApiKey], t
   if (!request.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta para consultar o plano de manutenção.');
   const vehicleId = typeof request.data?.vehicleId === 'string' ? request.data.vehicleId.trim() : '';
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(vehicleId)) throw new HttpsError('invalid-argument', 'Veículo inválido para vincular o plano.');
-  const make = boundedText(request.data?.make, 1, 80);
-  const model = boundedText(request.data?.model, 1, 120);
-  const year = boundedText(request.data?.year, 4, 20);
-  if (!make || !model || !year || !/^\d{4}(?:\/\d{4})?$/.test(year)) throw new HttpsError('invalid-argument', 'Marca, modelo e ano são necessários para buscar o manual correto.');
   const apiKey = geminiApiKey.value();
   if (!apiKey) throw new HttpsError('failed-precondition', 'A chave Gemini ainda não está configurada no Firebase.');
   const vehicleRef = db.doc(`users/${request.auth.uid}/vehicles/${vehicleId}`);
@@ -104,23 +100,31 @@ export const lookupMaintenancePlan = onCall({ region, secrets: [geminiApiKey], t
     const snapshot = await transaction.get(vehicleRef);
     if (!snapshot.exists) throw new HttpsError('not-found', 'O veículo não foi encontrado na garagem.');
     const vehicleData = snapshot.data() ?? {};
+    const make = boundedText(vehicleData.make, 1, 80);
+    const model = boundedText(vehicleData.model, 1, 120);
+    const year = boundedText(vehicleData.year, 4, 20);
+    if (!make || !model || !year || !/^\d{4}(?:\/\d{4})?$/.test(year)) {
+      throw new HttpsError('failed-precondition', 'Preencha marca, modelo e ano do veículo antes de gerar o plano.');
+    }
     const generation = vehicleData.maintenancePlanGeneration as { status?: unknown; provider?: unknown; result?: unknown; startedAt?: unknown } | undefined;
     if (generation?.status === 'complete' && generation.provider === 'gemini' && generation.result && typeof generation.result === 'object') {
-      return { cached: generation.result as MaintenancePlanResult };
+      return { cached: generation.result as MaintenancePlanResult, make, model, year };
     }
     if (generation?.status === 'processing' && typeof generation.startedAt === 'number' && Date.now() - generation.startedAt < 5 * 60 * 1000) {
       throw new HttpsError('aborted', 'O plano deste veículo já está sendo gerado. Aguarde alguns instantes.');
     }
     transaction.set(vehicleRef, { maintenancePlanGeneration: { status: 'processing', provider: 'gemini', idempotencyKey, startedAt: Date.now() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    return { cached: null };
+    return { cached: null, make, model, year };
   });
   if (gate.cached) return gate.cached;
+  const { make, model, year } = gate;
   const prompt = [
-    `Pesquise o plano de manutenção oficial para ${make} ${model}, ano/modelo ${year}, priorizando o manual do proprietário disponibilizado pelo fabricante.`,
-    'Use a busca na web para localizar e conferir fontes primárias do fabricante. Extraia os serviços previstos e intervalos explícitos por quilometragem e/ou tempo.',
+    `Veículo cadastrado no Firestore: marca ${make}, modelo ${model}, ano informado ${year}. Pesquise o plano de manutenção oficial que corresponda a esses dados, priorizando o manual do proprietário disponibilizado pelo fabricante.`,
+    'Confirme no documento que a marca, o modelo e o ano/modelo correspondem ao veículo cadastrado. Se o ano estiver no formato fabricação/modelo (por exemplo, 2017/2018), procure o manual aplicável ao ano-modelo e declare isso nas fontes ou limitações.',
+    'Use a busca na web para localizar e conferir fontes primárias do fabricante. Extraia do manual os serviços previstos e intervalos explícitos por quilometragem e/ou tempo.',
     'Preserve as regras de uso severo e “o que ocorrer primeiro” somente quando a fonte consultada as declarar.',
-    'Não invente intervalos, fluídos, especificações nem complete lacunas. Não trate resultados de busca, fóruns ou sites de terceiros como se fossem o manual oficial.',
-    'Se não localizar uma fonte oficial que corresponda ao veículo e ano, retorne items vazio e explique a limitação. Inclua o título e URL de cada fonte efetivamente consultada.',
+    'Não invente intervalos, fluidos, especificações nem complete lacunas. Não trate resultados de busca, fóruns ou sites de terceiros como se fossem o manual oficial.',
+    'Se não conseguir confirmar uma fonte oficial que corresponda à marca, ao modelo e ao ano/modelo, retorne items vazio e explique a limitação. Inclua título, URL e correspondência do veículo para cada fonte efetivamente consultada.',
   ].join(' ');
   let response: Response;
   try {
@@ -144,9 +148,12 @@ export const lookupMaintenancePlan = onCall({ region, secrets: [geminiApiKey], t
                 intervalMonths: { type: 'INTEGER', nullable: true }, conditions: { type: 'STRING' },
                 manualReference: { type: 'STRING' },
               }, required: ['title', 'intervalKm', 'intervalMonths', 'conditions', 'manualReference'] } },
+              sources: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+                title: { type: 'STRING' }, url: { type: 'STRING' }, vehicleMatch: { type: 'STRING' },
+              }, required: ['title', 'url', 'vehicleMatch'] } },
               limitations: { type: 'ARRAY', items: { type: 'STRING' } },
             },
-            required: ['items', 'limitations'],
+            required: ['items', 'sources', 'limitations'],
           },
         },
       }),
@@ -175,7 +182,7 @@ export const lookupMaintenancePlan = onCall({ region, secrets: [geminiApiKey], t
     await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: 'Resposta da IA vazia' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     throw new HttpsError('data-loss', 'A IA Gemini não retornou um plano legível.');
   }
-  let parsedAnswer: { items?: unknown; limitations?: unknown };
+  let parsedAnswer: { items?: unknown; sources?: unknown; limitations?: unknown };
   try { parsedAnswer = JSON.parse(answer) as typeof parsedAnswer; }
   catch {
     await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', provider: 'gemini', idempotencyKey, error: 'JSON Gemini inválido' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -185,12 +192,14 @@ export const lookupMaintenancePlan = onCall({ region, secrets: [geminiApiKey], t
     const web = chunk.web;
     return typeof web?.title === 'string' && typeof web.uri === 'string' ? [{ title: web.title, url: web.uri }] : [];
   });
+  const sources = Array.isArray(parsedAnswer.sources) ? parsedAnswer.sources : evidence;
   const result = {
     requestId: randomUUID(),
-    data: { answer, evidence, limitations: Array.isArray(parsedAnswer.limitations) ? parsedAnswer.limitations : [], usage: payload.usageMetadata ?? null },
+    data: { answer, vehicle: { make, model, year }, sources, evidence, limitations: Array.isArray(parsedAnswer.limitations) ? parsedAnswer.limitations : [], usage: payload.usageMetadata ?? null },
   };
   const receivedAt = new Date().toISOString();
-  const savedPlan = { provider: 'Google Gemini', requestId: result.requestId, data: result.data, sourceUrl: evidence[0]?.url ?? null, receivedAt };
+  const firstSource = sources[0] && typeof sources[0] === 'object' ? sources[0] as { url?: unknown } : null;
+  const savedPlan = { provider: 'Google Gemini', requestId: result.requestId, data: result.data, sourceUrl: typeof firstSource?.url === 'string' ? firstSource.url : evidence[0]?.url ?? null, receivedAt };
   await vehicleRef.set({ maintenancePlan: savedPlan, maintenancePlanGeneration: { status: 'complete', provider: 'gemini', idempotencyKey, startedAt: null, result, completedAt: receivedAt }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   return result;
 });
