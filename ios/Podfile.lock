@@ -40,9 +40,11 @@ PODS:
     - ExpoModulesCore
   - ExpoCrypto (58.0.9):
     - ExpoModulesCore
+  - ExpoDocumentPicker (58.0.5):
+    - ExpoModulesCore
   - ExpoDomWebView (58.0.2):
     - ExpoModulesCore
-  - ExpoFileSystem (58.0.16):
+  - ExpoFileSystem (58.0.17):
     - ExpoModulesCore
   - ExpoFont (58.0.12):
     - ExpoModulesCore
@@ -51,6 +53,8 @@ PODS:
   - ExpoHaptics (58.0.8):
     - ExpoModulesCore
   - ExpoImage (58.0.19):
+    - ExpoModulesCore
+  - ExpoImagePicker (58.0.10):
     - ExpoModulesCore
   - ExpoKeepAwake (58.0.4):
     - ExpoModulesCore
@@ -100,9 +104,13 @@ PODS:
     - RNWorklets
   - ExpoNotifications (58.1.11):
     - ExpoModulesCore
+  - ExpoPrint (58.0.9):
+    - ExpoModulesCore
   - ExpoRouter (58.0.34):
     - ExpoModulesCore
     - RNScreens
+  - ExpoSharing (58.0.24):
+    - ExpoModulesCore
   - ExpoSplashScreen (58.0.15):
     - ExpoModulesCore
   - ExpoStatusBar (58.0.5):
@@ -2255,12 +2263,14 @@ DEPENDENCIES:
   - ExpoAsset (from `../node_modules/expo/node_modules/expo-asset/ios`)
   - ExpoBlur (from `../node_modules/expo-blur/ios`)
   - ExpoCrypto (from `../node_modules/expo-crypto/ios`)
+  - ExpoDocumentPicker (from `../node_modules/expo-document-picker/ios`)
   - "ExpoDomWebView (from `../node_modules/@expo/dom-webview/ios`)"
-  - ExpoFileSystem (from `../node_modules/expo/node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)
+  - ExpoFileSystem (from `../node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)
   - ExpoFont (from `../node_modules/expo-font/ios/ExpoFont.podspec`)
   - ExpoGlassEffect (from `../node_modules/expo-glass-effect/ios`)
   - ExpoHaptics (from `../node_modules/expo-haptics/ios`)
   - ExpoImage (from `../node_modules/expo-image/ios/ExpoImage.podspec`)
+  - ExpoImagePicker (from `../node_modules/expo-image-picker/ios`)
   - ExpoKeepAwake (from `../node_modules/expo/node_modules/expo-keep-awake/ios`)
   - ExpoLinearGradient (from `../node_modules/expo-linear-gradient/ios`)
   - ExpoLinking (from `../node_modules/expo-linking/ios`)
@@ -2271,7 +2281,9 @@ DEPENDENCIES:
   - ExpoModulesWorklets (from `../node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)
   - ExpoModulesWorkletsAdapter (from `../node_modules/expo-modules-core`)
   - ExpoNotifications (from `../node_modules/expo-notifications/ios`)
+  - ExpoPrint (from `../node_modules/expo-print/ios/ExpoPrint.podspec`)
   - ExpoRouter (from `../node_modules/expo-router/ios`)
+  - ExpoSharing (from `../node_modules/expo-sharing/ios`)
   - ExpoSplashScreen (from `../node_modules/expo-splash-screen/ios`)
   - ExpoStatusBar (from `../node_modules/expo-status-bar/ios`)
   - ExpoSystemUI (from `../node_modules/expo-system-ui/ios`)
@@ -2386,10 +2398,12 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-blur/ios"
   ExpoCrypto:
     :path: "../node_modules/expo-crypto/ios"
+  ExpoDocumentPicker:
+    :path: "../node_modules/expo-document-picker/ios"
   ExpoDomWebView:
     :path: "../node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
-    :podspec: "../node_modules/expo/node_modules/expo-file-system/ios/ExpoFileSystem.podspec"
+    :podspec: "../node_modules/expo-file-system/ios/ExpoFileSystem.podspec"
   ExpoFont:
     :podspec: "../node_modules/expo-font/ios/ExpoFont.podspec"
   ExpoGlassEffect:
@@ -2398,6 +2412,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-haptics/ios"
   ExpoImage:
     :podspec: "../node_modules/expo-image/ios/ExpoImage.podspec"
+  ExpoImagePicker:
+    :path: "../node_modules/expo-image-picker/ios"
   ExpoKeepAwake:
     :path: "../node_modules/expo/node_modules/expo-keep-awake/ios"
   ExpoLinearGradient:
@@ -2418,8 +2434,12 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-modules-core"
   ExpoNotifications:
     :path: "../node_modules/expo-notifications/ios"
+  ExpoPrint:
+    :podspec: "../node_modules/expo-print/ios/ExpoPrint.podspec"
   ExpoRouter:
     :path: "../node_modules/expo-router/ios"
+  ExpoSharing:
+    :path: "../node_modules/expo-sharing/ios"
   ExpoSplashScreen:
     :path: "../node_modules/expo-splash-screen/ios"
   ExpoStatusBar:
@@ -2621,12 +2641,14 @@ SPEC CHECKSUMS:
   ExpoAsset: eda9e4844b55b78d4e71a0e2de767a038f3a0806
   ExpoBlur: 66054b2033e8520e11c59e528bef3f2c9d78baf7
   ExpoCrypto: 49e5fad004c5aa19f9fda1266315f3a50d6d5a68
+  ExpoDocumentPicker: 3e8fdb323db3ad2f7c8bbd21fdad3b982f1cf178
   ExpoDomWebView: b2a6d681b9d34c23b1f584321386ca8da1d36afb
-  ExpoFileSystem: de2e3209736aae3ca55899e8aaf62f267b7d61b5
+  ExpoFileSystem: cf2795dc64022f42baa95ba5b71eabe8835e94e6
   ExpoFont: daea737a2e3742f9a946f2884518e70dd37011f3
   ExpoGlassEffect: 08d1ca0dd20c907c4248522627461872e6bdc0a9
   ExpoHaptics: d3a61f836a88c0061644473761a6ca499a14b19a
   ExpoImage: 69b777ce0fc32071c656d0a949c17c616d0575bd
+  ExpoImagePicker: a466134ec92fed0b38bbf9062c7eb5f3c8c49d94
   ExpoKeepAwake: 3dc7cce59bdc13796f772ac54d3af1ca6b6954cd
   ExpoLinearGradient: e81cbb3fa10d99d8fd855bbe78a464ab395a8f44
   ExpoLinking: 62836d27eef5815b20abaebfa7683b18a32bafd1
@@ -2637,7 +2659,9 @@ SPEC CHECKSUMS:
   ExpoModulesWorklets: 7dd0ec40ea4a63a77666827d91c360413892574d
   ExpoModulesWorkletsAdapter: f79f8f7ce07fe279663d4889f3d8ca35c476224d
   ExpoNotifications: e39fb39b0680894f604f03e485f42d16813be20d
+  ExpoPrint: def5f756878c6c7d4a9e05b733250145a8353748
   ExpoRouter: 568da1f07a37743f94a575ceaec2ff6cbaf5d688
+  ExpoSharing: 6a075312411fc3beaeb9a829b29f2656fd764411
   ExpoSplashScreen: 8faa4bb34aa5deee97b024ac1060167cf2b25305
   ExpoStatusBar: 38eff05a54229c9a388cb56cef29117b8dc77eb1
   ExpoSystemUI: bfbae2409cccd81019ac00a8f57a8724f0534cfd

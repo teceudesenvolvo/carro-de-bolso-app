@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { AlertCircle, CarFront, ChevronRight, Gauge, Plus } from 'lucide-react-native';
 import { Button, Label, SectionTitle, Surface } from '@/components/ui';
 import { subscribeVehicles, type VehicleRecord } from '@/features/data/firestore-data';
@@ -13,11 +13,11 @@ export default function GarageScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!uid) { setVehicles([]); setLoading(false); return; }
     setLoading(true);
     return subscribeVehicles(uid, (items) => { setVehicles(items); setLoading(false); setError(''); }, (cause) => { setError(cause.message); setLoading(false); });
-  }, [uid]);
+  }, [uid]));
 
   return <ScrollView style={styles.root} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="automatic">
     <View style={styles.top}><View><Label style={styles.eyebrow}>SEUS VEÍCULOS</Label><Label style={styles.title}>Garagem</Label></View><Pressable accessibilityRole="button" accessibilityLabel="Adicionar veículo" onPress={() => router.push('/vehicle/new')} style={styles.add}><Plus size={20} color={colors.background} /></Pressable></View>

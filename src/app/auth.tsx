@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowRight, CarFront, Mail, Phone, ShieldCheck, UserRound } from 'lucide-react-native';
+import { ArrowRight, Mail, Phone, ShieldCheck, UserRound } from 'lucide-react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useIdTokenAuthRequest } from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
-import { BackButton, Button, Label, Surface } from '@/components/ui';
+import { Button, Label, PageHeader, Surface } from '@/components/ui';
 import { auth } from '@/config/firebase';
 import { ensureUserProfile, updateUserContact } from '@/features/data/firestore-data';
 import { colors, radius, spacing } from '@/theme';
@@ -94,8 +94,7 @@ export default function AuthScreen() {
   }
 
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-    <BackButton onPress={() => router.back()} />
-    <View style={styles.brandMark}><CarFront size={25} color={colors.background} strokeWidth={2.5} /></View><Label style={styles.eyebrow}>CARRO DE BOLSO</Label><Label style={styles.title}>{mode === 'login' ? 'Bom ter você\nde volta.' : 'Sua vida com o carro, mais simples.'}</Label><Label style={styles.subtitle}>{mode === 'login' ? 'Entre para continuar de onde parou.' : 'Crie sua conta para salvar sua garagem e seus gastos.'}</Label>
+    <PageHeader onBack={() => router.back()} eyebrow="CARRO DE BOLSO" title={mode === 'login' ? 'Bom ter você\nde volta.' : 'Sua vida com o carro, mais simples.'} subtitle={mode === 'login' ? 'Entre para continuar de onde parou.' : 'Crie sua conta para salvar sua garagem e seus gastos.'} titleStyle={styles.pageTitle} subtitleStyle={styles.pageSubtitle} />
     {mode === 'signup' ? <Label style={styles.step}>ETAPA 1 DE 2 · SUA CONTA</Label> : null}
     <Surface style={styles.form}>{mode === 'signup' && <>
       <Field icon={<UserRound size={17} color={colors.muted} />} placeholder="Seu nome completo" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
@@ -133,4 +132,4 @@ function authErrorMessage(error: unknown): string {
 }
 
 function Field(props: React.ComponentProps<typeof TextInput> & { icon: React.ReactNode }) { const { icon, ...inputProps } = props; return <View style={styles.field}>{icon}<TextInput placeholderTextColor={colors.muted} style={styles.input} {...inputProps} /></View>; }
-const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.background }, content: { padding: spacing.lg, paddingTop: 20, paddingBottom: 32 }, brandMark: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.highlight, alignItems: 'center', justifyContent: 'center', marginTop: 10, marginBottom: 15 }, eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2.1, color: colors.highlight }, title: { color: colors.text, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -1.15, marginTop: 10 }, subtitle: { color: colors.muted, fontSize: 14, marginTop: 9 }, step: { color: colors.highlight, fontSize: 10, fontWeight: '800', letterSpacing: 1.1, marginTop: 20 }, form: { marginTop: 29, gap: 12 }, field: { minHeight: 53, borderRadius: radius.md, backgroundColor: colors.background2, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15 }, input: { flex: 1, color: colors.text, minHeight: 50, fontSize: 14 }, formError: { color: colors.red, fontSize: 12, lineHeight: 18 }, forgot: { alignSelf: 'flex-end', paddingVertical: 4 }, forgotText: { color: colors.highlight, fontSize: 12, fontWeight: '600' }, divider: { flexDirection: 'row', alignItems: 'center', gap: 11, marginVertical: 3 }, line: { height: 1, flex: 1, backgroundColor: colors.border }, or: { color: colors.muted, fontSize: 11 }, switchRow: { marginTop: 22, flexDirection: 'row', justifyContent: 'center' }, switchText: { color: colors.muted, fontSize: 13 }, switchLink: { color: colors.highlight, fontSize: 13, fontWeight: '700' }, legal: { marginTop: 23, color: colors.muted, fontSize: 10, lineHeight: 15, textAlign: 'center' } });
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.background }, content: { padding: spacing.lg, paddingTop: 20, paddingBottom: 32 }, pageTitle: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.8 }, pageSubtitle: { fontSize: 13, lineHeight: 19 }, step: { color: colors.highlight, fontSize: 10, fontWeight: '800', letterSpacing: 1.1, marginTop: 20 }, form: { marginTop: 29, gap: 12 }, field: { minHeight: 53, borderRadius: radius.md, backgroundColor: colors.background2, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15 }, input: { flex: 1, color: colors.text, minHeight: 50, fontSize: 14 }, formError: { color: colors.red, fontSize: 12, lineHeight: 18 }, forgot: { alignSelf: 'flex-end', paddingVertical: 4 }, forgotText: { color: colors.highlight, fontSize: 12, fontWeight: '600' }, divider: { flexDirection: 'row', alignItems: 'center', gap: 11, marginVertical: 3 }, line: { height: 1, flex: 1, backgroundColor: colors.border }, or: { color: colors.muted, fontSize: 11 }, switchRow: { marginTop: 22, flexDirection: 'row', justifyContent: 'center' }, switchText: { color: colors.muted, fontSize: 13 }, switchLink: { color: colors.highlight, fontSize: 13, fontWeight: '700' }, legal: { marginTop: 23, color: colors.muted, fontSize: 10, lineHeight: 15, textAlign: 'center' } });

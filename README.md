@@ -28,10 +28,12 @@ O comando `npm run ios` usa `scripts/run-ios.sh`, que ajusta o `PATH` para local
 - Cadastro em duas etapas: nome, telefone, e-mail e senha; depois, dados do primeiro veículo.
 - Abas Início, Garagem, Serviços, Ferramentas e Perfil.
 - Busca de estabelecimentos próximos no Google Places, com localização, categorias e raio configurável (requer chave Google restrita).
+- Busca manual de serviços automotivos por cidade, bairro ou CEP quando o GPS estiver indisponível (requer Places API habilitada na mesma chave).
 - Espaço de hero para campanhas de parceiros, exibido somente quando um backend retornar uma campanha ativa.
 - Prévia de área administrativa para parceiros: clientes, orçamentos, vendas e formas de cobrança.
 - Consulta semanal de preços coletados pela ANP (requer Functions implantadas e importação agendada).
 - Calculadora local editável de comparação gasolina/etanol.
+- Programação de manutenção por veículo, com lembretes no Firestore e consulta opcional de plano pela API Carpedia.
 - Cadastro, garagem, despesas e área administrativa persistidos por usuário no Firestore.
 - Registro de token Expo Push após o usuário conceder permissão em Perfil > Notificações.
 
@@ -49,6 +51,10 @@ As variáveis `EXPO_PUBLIC_` são incorporadas ao app. Use apenas uma chave com 
 O Firebase Client SDK já está instalado. O `.env` local contém os valores do app web do Firebase; reinicie o Expo após alterá-lo. A configuração inicializa App, Auth, Firestore e Storage; no iOS/Android, o estado do Auth é persistido com AsyncStorage. O Analytics é carregado somente na versão web. As regras Firestore de proprietário foram publicadas no projeto; republique com `firebase deploy --only firestore:rules --project carro-de-bolso-bdc68` após alterações. O Google OAuth Client ID Web está configurado; iOS/Android ainda precisam dos respectivos OAuth Client IDs.
 
 O app salva perfil em `users/{uid}`, veículos em `users/{uid}/vehicles`, despesas em `users/{uid}/expenses` e dados administrativos em subcoleções `partnerCustomers`, `partnerQuotes` e `partnerSales`, sempre sob o UID autenticado. O antigo estado local demonstrativo não é reutilizado.
+
+## Plano e lembretes de manutenção
+
+Ao salvar um veículo, o app pode gerar o plano com o Copiloto IA da Carpedia, usando marca/modelo/ano e sem enviar a placa. A resposta, evidências, limitações e etapas estruturadas ficam em `users/{uid}/vehicles/{vehicleId}` e `maintenanceSchedule`; o backend retorna o resultado em cache ao reabrir para não repetir a geração. A consulta pode ser cobrada conforme modelo e conta. Configure `CARPEDIA_API_KEY` no Secret Manager e publique `lookupMaintenancePlan`. A linha do tempo só cria etapas quando há intervalos explícitos; confira a recomendação no manual do fabricante. A data da última manutenção ainda é necessária para calcular vencimentos por tempo. Notificações locais de data podem ser agendadas após definir uma base; alertas por km dependem de atualização confiável do odômetro. Rastreamento automático por conexão genérica ao som Bluetooth não está implementado.
 
 ## Consulta de veículo pela placa
 

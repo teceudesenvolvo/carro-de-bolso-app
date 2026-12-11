@@ -7,7 +7,8 @@ Este contrato descreve os dados implementados e as próximas coleções planejad
 | `users/{uid}` | dono; backend administrativo | `createdAt` | Perfil mínimo: nome, telefone, e-mail; sem senha/credencial |
 | `users/{uid}/pushTokens/{tokenId}` | dono | `updatedAt` | Token Expo Push e plataforma do dispositivo, salvo somente após consentimento |
 | `users/{uid}/vehicles/{vehicleId}` | dono | `updatedAt` | Veículo pessoal; dados podem ser digitados ou sugeridos pela consulta à placa e confirmados pelo usuário |
-| `users/{uid}/vehicles/{vehicleId}/maintenanceHistory/{recordId}` | dono | `date`, `odometer` | Histórico; entrada manual distinta de recomendação verificada |
+| `users/{uid}/vehicles/{vehicleId}/maintenanceSchedule/{itemId}` | dono | `dueOdometer`, `status` | Plano previsto e histórico: itens concluídos armazenam data, km e metadados do anexo privado |
+| `users/{uid}/vehicles/{vehicleId}/maintenanceReceipts/{itemId}/{fileName}` (Storage) | dono do UID | caminho do item e nome do arquivo | Nota fiscal em PDF ou imagem, até 20 MB; regras em `storage.rules` |
 | `users/{uid}/vehicles/{vehicleId}/refuelings/{recordId}` | dono | `date`, `odometer` | Completo/parcial, volume e total |
 | `users/{uid}/vehicles/{vehicleId}/expenses/{expenseId}` | dono | `date`, `category` | Custos privados; autorização explícita antes de qualquer compartilhamento |
 | `users/{uid}/financings/{financingId}` | dono | `updatedAt` | Informação financeira sensível |

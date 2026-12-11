@@ -7,31 +7,31 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		09824D8ADA170D459588226C /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29CFBDEF473FEB54A5B17CA /* ExpoModulesProvider.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		590ADBC58D8303EB3B3DB91C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D70B99E3DD4560847632F0B0 /* PrivacyInfo.xcprivacy */; };
-		9EF7297276998DDB4CEA5B6A /* libPods-CarrodeBolso.a in Frameworks */ = {isa = PBXBuildFile; fileRef = EF8AFCD1B2BC01B8C849D2D1 /* libPods-CarrodeBolso.a */; };
+		ACAC98DDCB9E3517999EEAD6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FB78204E80A71FEC66C1564F /* PrivacyInfo.xcprivacy */; };
+		B4BC625BA0024C5D45223442 /* libPods-CarrodeBolso.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 466E102A7C68448BF338DC31 /* libPods-CarrodeBolso.a */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748432D0307B40044C1D9 /* SceneDelegate.swift */; };
+		F6964E15084E60F62C4AB98B /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA9C3A45F5FE424A396E13F /* ExpoModulesProvider.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		13B07F961A680F5B00A75B9A /* CarrodeBolso.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CarrodeBolso.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = CarrodeBolso/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = CarrodeBolso/Info.plist; sourceTree = "<group>"; };
-		50FD8354A829035342646078 /* Pods-CarrodeBolso.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CarrodeBolso.release.xcconfig"; path = "Target Support Files/Pods-CarrodeBolso/Pods-CarrodeBolso.release.xcconfig"; sourceTree = "<group>"; };
-		619B61E37F66E0BC57E3F9C0 /* Pods-CarrodeBolso.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CarrodeBolso.debug.xcconfig"; path = "Target Support Files/Pods-CarrodeBolso/Pods-CarrodeBolso.debug.xcconfig"; sourceTree = "<group>"; };
+		466E102A7C68448BF338DC31 /* libPods-CarrodeBolso.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-CarrodeBolso.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		74A65405EF54E1FB658745AD /* Pods-CarrodeBolso.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CarrodeBolso.debug.xcconfig"; path = "Target Support Files/Pods-CarrodeBolso/Pods-CarrodeBolso.debug.xcconfig"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = CarrodeBolso/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		D29CFBDEF473FEB54A5B17CA /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-CarrodeBolso/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
-		D70B99E3DD4560847632F0B0 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = CarrodeBolso/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DAA9C3A45F5FE424A396E13F /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-CarrodeBolso/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		DFD6117E66D2B0D643C869FD /* Pods-CarrodeBolso.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CarrodeBolso.release.xcconfig"; path = "Target Support Files/Pods-CarrodeBolso/Pods-CarrodeBolso.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		EF8AFCD1B2BC01B8C849D2D1 /* libPods-CarrodeBolso.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-CarrodeBolso.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = CarrodeBolso/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748432D0307B40044C1D9 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = CarrodeBolso/SceneDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* CarrodeBolso-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "CarrodeBolso-Bridging-Header.h"; path = "CarrodeBolso/CarrodeBolso-Bridging-Header.h"; sourceTree = "<group>"; };
+		FB78204E80A71FEC66C1564F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = CarrodeBolso/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -39,21 +39,13 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9EF7297276998DDB4CEA5B6A /* libPods-CarrodeBolso.a in Frameworks */,
+				B4BC625BA0024C5D45223442 /* libPods-CarrodeBolso.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		111F0D9B6D42EFC9AAC6D440 /* CarrodeBolso */ = {
-			isa = PBXGroup;
-			children = (
-				D29CFBDEF473FEB54A5B17CA /* ExpoModulesProvider.swift */,
-			);
-			name = CarrodeBolso;
-			sourceTree = "<group>";
-		};
 		13B07FAE1A68108700A75B9A /* CarrodeBolso */ = {
 			isa = PBXGroup;
 			children = (
@@ -64,16 +56,24 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				D70B99E3DD4560847632F0B0 /* PrivacyInfo.xcprivacy */,
+				FB78204E80A71FEC66C1564F /* PrivacyInfo.xcprivacy */,
 			);
 			name = CarrodeBolso;
+			sourceTree = "<group>";
+		};
+		17052C47883F758965A22841 /* ExpoModulesProviders */ = {
+			isa = PBXGroup;
+			children = (
+				BAFF6D64DFD0D329A91C7B1A /* CarrodeBolso */,
+			);
+			name = ExpoModulesProviders;
 			sourceTree = "<group>";
 		};
 		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				EF8AFCD1B2BC01B8C849D2D1 /* libPods-CarrodeBolso.a */,
+				466E102A7C68448BF338DC31 /* libPods-CarrodeBolso.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -92,8 +92,8 @@
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				ED8E247C6B461730D27FFC0D /* Pods */,
-				D53217D368C85CC60378AF10 /* ExpoModulesProviders */,
+				9E35FD67F6A112CF1695A2BD /* Pods */,
+				17052C47883F758965A22841 /* ExpoModulesProviders */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -108,6 +108,24 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		9E35FD67F6A112CF1695A2BD /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				74A65405EF54E1FB658745AD /* Pods-CarrodeBolso.debug.xcconfig */,
+				DFD6117E66D2B0D643C869FD /* Pods-CarrodeBolso.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
+			sourceTree = "<group>";
+		};
+		BAFF6D64DFD0D329A91C7B1A /* CarrodeBolso */ = {
+			isa = PBXGroup;
+			children = (
+				DAA9C3A45F5FE424A396E13F /* ExpoModulesProvider.swift */,
+			);
+			name = CarrodeBolso;
+			sourceTree = "<group>";
+		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
 			isa = PBXGroup;
 			children = (
@@ -115,24 +133,6 @@
 			);
 			name = Supporting;
 			path = CarrodeBolso/Supporting;
-			sourceTree = "<group>";
-		};
-		D53217D368C85CC60378AF10 /* ExpoModulesProviders */ = {
-			isa = PBXGroup;
-			children = (
-				111F0D9B6D42EFC9AAC6D440 /* CarrodeBolso */,
-			);
-			name = ExpoModulesProviders;
-			sourceTree = "<group>";
-		};
-		ED8E247C6B461730D27FFC0D /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				619B61E37F66E0BC57E3F9C0 /* Pods-CarrodeBolso.debug.xcconfig */,
-				50FD8354A829035342646078 /* Pods-CarrodeBolso.release.xcconfig */,
-			);
-			name = Pods;
-			path = Pods;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -143,13 +143,13 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "CarrodeBolso" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
-				F27F1A07F115B501AE199BDA /* [Expo] Configure project */,
+				C13AE81B1B921D503582E140 /* [Expo] Configure project */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				B6188E9D173281ABB056DBC5 /* [CP] Embed Pods Frameworks */,
+				ACA5E6E0F9D696D0EB845EC7 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -199,7 +199,7 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				590ADBC58D8303EB3B3DB91C /* PrivacyInfo.xcprivacy in Resources */,
+				ACAC98DDCB9E3517999EEAD6 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -281,7 +281,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CarrodeBolso/Pods-CarrodeBolso-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		B6188E9D173281ABB056DBC5 /* [CP] Embed Pods Frameworks */ = {
+		ACA5E6E0F9D696D0EB845EC7 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -300,6 +300,7 @@
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoModulesCore/ExpoModulesCore.framework/ExpoModulesCore",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoModulesJSI/ExpoModulesJSI.framework/ExpoModulesJSI",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoModulesWorklets/ExpoModulesWorklets.framework/ExpoModulesWorklets",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoPrint/ExpoPrint.framework/ExpoPrint",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/React-Core-prebuilt/React.framework/React",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ReactNativeDependencies/ReactNativeDependencies.framework/ReactNativeDependencies",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermesvm.framework/hermesvm",
@@ -318,6 +319,7 @@
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ExpoModulesCore.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ExpoModulesJSI.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ExpoModulesWorklets.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ExpoPrint.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/React.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ReactNativeDependencies.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/hermesvm.framework",
@@ -327,7 +329,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CarrodeBolso/Pods-CarrodeBolso-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		F27F1A07F115B501AE199BDA /* [Expo] Configure project */ = {
+		C13AE81B1B921D503582E140 /* [Expo] Configure project */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -360,7 +362,7 @@
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
 				F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */,
-				09824D8ADA170D459588226C /* ExpoModulesProvider.swift in Sources */,
+				F6964E15084E60F62C4AB98B /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -369,7 +371,7 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 619B61E37F66E0BC57E3F9C0 /* Pods-CarrodeBolso.debug.xcconfig */;
+			baseConfigurationReference = 74A65405EF54E1FB658745AD /* Pods-CarrodeBolso.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
@@ -402,7 +404,7 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 50FD8354A829035342646078 /* Pods-CarrodeBolso.release.xcconfig */;
+			baseConfigurationReference = DFD6117E66D2B0D643C869FD /* Pods-CarrodeBolso.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;

@@ -22,7 +22,11 @@
 
 ## Incremento 3 — Manutenção e custos
 
-- [ ] Importar planos técnicos com fonte, licença e verificação.
+- [x] Estrutura de lembretes de manutenção por veículo, sincronizada com Firestore.
+- [x] Integração server-side planejada para consulta do plano Carpedia com chave secreta, controle de idempotência e confirmação explícita de cobrança.
+- [ ] Configurar chave/escopo Carpedia, validar resposta de manutenção real e transformar os itens retornados em lembretes estruturados.
+- [ ] Validar permissões/licença e cobertura dos planos por marca/modelo/ano.
+- [ ] Agendar notificações locais por data; lembretes por km dependem de atualizar a quilometragem do veículo.
 - [ ] Registrar abastecimentos completos/parciais e calcular consumo.
 - [ ] Histórico e custo de propriedade, com regras compartilháveis.
 - [ ] Testes de unidade para calculadoras e regras de negócio.

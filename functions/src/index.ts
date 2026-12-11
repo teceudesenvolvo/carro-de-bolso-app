@@ -10,11 +10,13 @@ initializeApp();
 const db = getFirestore();
 const pagarmeKey = defineSecret('PAGARME_SECRET_KEY');
 const vehicleLookupKey = defineSecret('SIMPLES_API_KEY');
+const carpediaApiKey = defineSecret('CARPEDIA_API_KEY');
 const monthlyPriceCents = defineInt('PARTNER_MONTHLY_PRICE_CENTS', { default: 0 });
 const region = 'southamerica-east1';
 const applicationCollection = 'partnerApplications';
 const campaignCollection = 'advertisements';
 const fuelPriceCollection = 'fuelPrices';
+type MaintenancePlanResult = { requestId?: string; data: Record<string, unknown>; receipt?: unknown };
 
 export const lookupVehicleByPlate = onCall({ region, secrets: [vehicleLookupKey], timeoutSeconds: 30 }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta para consultar a placa.');
@@ -42,7 +44,20 @@ export const lookupVehicleByPlate = onCall({ region, secrets: [vehicleLookupKey]
   if (response.status === 422) throw new HttpsError('invalid-argument', 'A placa não passou pela validação do provedor.');
   if (!response.ok) throw new HttpsError('unavailable', response.status === 402 ? 'O saldo da consulta por placa acabou.' : 'O serviço de consulta está indisponível.');
 
-  const payload = await response.json() as { plate?: unknown; vehicle_info?: Record<string, unknown> | null };
+  const payload = await response.json() as {
+    plate?: unknown;
+    vehicle_info?: Record<string, unknown> | null;
+    fipe?: {
+      code?: unknown;
+      version?: unknown;
+      price?: unknown;
+      price_month?: unknown;
+      price_history?: unknown;
+      technical_sheet?: unknown;
+      level?: unknown;
+      alternatives?: unknown;
+    } | null;
+  };
   const vehicle = payload.vehicle_info;
   if (!vehicle || typeof vehicle.brand !== 'string' || typeof vehicle.model !== 'string') {
     throw new HttpsError('not-found', 'Não encontramos dados para essa placa. A consulta foi cobrada pelo provedor; não a repita para evitar outra cobrança.', { billable: true });
@@ -52,6 +67,7 @@ export const lookupVehicleByPlate = onCall({ region, secrets: [vehicleLookupKey]
   if (typeof manufacturingYear !== 'number' && typeof modelYear !== 'number') {
     throw new HttpsError('data-loss', 'O provedor não retornou o ano do veículo. Confira e preencha esse campo manualmente.');
   }
+  const fipeValue = typeof payload.fipe?.price === 'number' ? payload.fipe.price : undefined;
   return {
     plate,
     make: vehicle.brand,
@@ -59,8 +75,115 @@ export const lookupVehicleByPlate = onCall({ region, secrets: [vehicleLookupKey]
     year: typeof manufacturingYear === 'number' && typeof modelYear === 'number' ? `${manufacturingYear}/${modelYear}` : String(modelYear ?? manufacturingYear),
     color: typeof vehicle.color === 'string' ? vehicle.color : '',
     fuel: typeof vehicle.fuel === 'string' ? vehicle.fuel : '',
+    ...(fipeValue !== undefined ? {
+      fipeValue,
+      fipeCode: typeof payload.fipe?.code === 'string' ? payload.fipe.code : undefined,
+      fipeVersion: typeof payload.fipe?.version === 'string' ? payload.fipe.version : undefined,
+      fipeReference: typeof payload.fipe?.price_month === 'string' ? payload.fipe.price_month : undefined,
+      fipeLevel: typeof payload.fipe?.level === 'string' ? payload.fipe.level : undefined,
+      fipeAlternatives: Array.isArray(payload.fipe?.alternatives) ? payload.fipe.alternatives : undefined,
+      fipeHistory: Array.isArray(payload.fipe?.price_history) ? payload.fipe.price_history : undefined,
+      technicalSheet: payload.fipe?.technical_sheet && typeof payload.fipe.technical_sheet === 'object' ? payload.fipe.technical_sheet : undefined,
+    } : {}),
   };
 });
+
+export const lookupMaintenancePlan = onCall({ region, secrets: [carpediaApiKey], timeoutSeconds: 60 }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta para consultar o plano de manutenção.');
+  const vehicleId = typeof request.data?.vehicleId === 'string' ? request.data.vehicleId.trim() : '';
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(vehicleId)) throw new HttpsError('invalid-argument', 'Veículo inválido para vincular o plano.');
+  const make = boundedText(request.data?.make, 1, 80);
+  const model = boundedText(request.data?.model, 1, 120);
+  const year = boundedText(request.data?.year, 4, 20);
+  if (!make || !model || !year || !/^\d{4}(?:\/\d{4})?$/.test(year)) throw new HttpsError('invalid-argument', 'Marca, modelo e ano são necessários para buscar o manual correto.');
+  const apiKey = carpediaApiKey.value();
+  if (!apiKey) throw new HttpsError('failed-precondition', 'A integração Carpedia ainda não está configurada no Firebase.');
+  const vehicleRef = db.doc(`users/${request.auth.uid}/vehicles/${vehicleId}`);
+  const idempotencyKey = stableUuid(`${request.auth.uid}:maintenance-ai:${vehicleId}`);
+  const gate = await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(vehicleRef);
+    if (!snapshot.exists) throw new HttpsError('not-found', 'O veículo não foi encontrado na garagem.');
+    const vehicleData = snapshot.data() ?? {};
+    const generation = vehicleData.maintenancePlanGeneration as { status?: unknown; result?: unknown; startedAt?: unknown } | undefined;
+    if (generation?.status === 'complete' && generation.result && typeof generation.result === 'object') {
+      return { cached: generation.result as MaintenancePlanResult };
+    }
+    if (generation?.status === 'processing' && typeof generation.startedAt === 'number' && Date.now() - generation.startedAt < 5 * 60 * 1000) {
+      throw new HttpsError('aborted', 'O plano deste veículo já está sendo gerado. Aguarde alguns instantes.');
+    }
+    transaction.set(vehicleRef, { maintenancePlanGeneration: { status: 'processing', idempotencyKey, startedAt: Date.now() }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    return { cached: null };
+  });
+  if (gate.cached) return gate.cached;
+  const prompt = [
+    `Consulte a tabela do manual do proprietário para ${make} ${model}, ano/modelo ${year}.`,
+    'Extraia o plano de manutenção previsto pelo fabricante, incluindo todos os serviços e intervalos por quilometragem e/ou tempo.',
+    'Registre condições de uso severo separadamente e preserve a regra “o que ocorrer primeiro” quando o manual a indicar.',
+    'Responda somente com JSON válido neste formato: {"items":[{"title":"nome do serviço","intervalKm":15000,"intervalMonths":12,"conditions":"condição ou vazio","manualReference":"página ou seção"}],"limitations":[]}.',
+    'Não invente especificações nem complete lacunas. Se não localizar o manual exato para esta versão/ano, retorne items vazio e explique a limitação. Inclua apenas intervalos explícitos no manual.',
+  ].join(' ');
+  let response: Response;
+  try {
+    response = await fetch('https://api.carpedia.com.br/api/v2/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ model: 'carpedia-flex', messages: [{ role: 'user', content: prompt }], stream: false }),
+      signal: AbortSignal.timeout(45_000),
+    });
+  } catch {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Carpedia indisponível' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('unavailable', 'Não foi possível acessar a IA Carpedia. Tente novamente.');
+  }
+  if (response.status === 402) {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Saldo Carpedia insuficiente' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('resource-exhausted', 'A conta Carpedia não tem saldo disponível para a IA.');
+  }
+  if (response.status === 401 || response.status === 403) {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Chave Carpedia sem acesso ao Copiloto' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('failed-precondition', 'A chave Carpedia está inválida ou sem acesso ao Copiloto.');
+  }
+  if (!response.ok) {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: `Carpedia HTTP ${response.status}` }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('unavailable', `A IA Carpedia respondeu com erro (${response.status}).`);
+  }
+  let payload: {
+    id?: unknown;
+    choices?: Array<{ message?: { content?: unknown } }>;
+    carpedia?: { interacaoId?: unknown; cobranca?: unknown; evidencias?: unknown; limitacoes?: unknown };
+  };
+  try {
+    payload = await response.json() as typeof payload;
+  } catch {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Resposta Carpedia inválida' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('data-loss', 'A IA Carpedia retornou uma resposta que o app não conseguiu ler.');
+  }
+  const answer = payload.choices?.[0]?.message?.content;
+  if (typeof answer !== 'string' || !answer.trim()) {
+    await vehicleRef.set({ maintenancePlanGeneration: { status: 'failed', idempotencyKey, error: 'Resposta da IA vazia' }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    throw new HttpsError('data-loss', 'A IA Carpedia não retornou um plano legível.');
+  }
+  const result = {
+    requestId: typeof payload.carpedia?.interacaoId === 'string' ? payload.carpedia.interacaoId : typeof payload.id === 'string' ? payload.id : undefined,
+    data: { answer: answer.trim(), evidence: Array.isArray(payload.carpedia?.evidencias) ? payload.carpedia.evidencias : [], limitations: Array.isArray(payload.carpedia?.limitacoes) ? payload.carpedia.limitacoes : [] },
+    receipt: payload.carpedia?.cobranca ?? null,
+  };
+  const savedPlan = { provider: 'Carpedia Copiloto', requestId: result.requestId ?? null, data: result.data, receipt: result.receipt, sourceUrl: 'https://www.carpedia.com.br/copiloto', receivedAt: new Date().toISOString() };
+  await vehicleRef.set({ maintenancePlan: savedPlan, maintenancePlanGeneration: { status: 'complete', idempotencyKey, startedAt: null, result }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return result;
+});
+
+function stableUuid(value: string) {
+  const bytes = createHash('sha256').update(value).digest().subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 type FuelType = 'gasolina' | 'etanol' | 'diesel_s10' | 'diesel_s500' | 'gnv';
 type FuelRow = {
@@ -270,7 +393,7 @@ export const refreshAnpFuelPrices = onSchedule({
   const feeds: Array<{ url: string; products: Array<[FuelType, RegExp]> }> = [
     {
       url: 'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/qus/ultimas-4-semanas-gasolina-etanol.csv',
-      products: [['gasolina', /gasolina\s*(?:comum|c\b)/i], ['etanol', /etanol\s+hidratado/i]],
+      products: [['gasolina', /^gasolina(?:\s*(?:comum|c))?$/i], ['etanol', /etanol(?:\s+hidratado)?$/i]],
     },
     {
       url: 'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/qus/ultimas-4-semanas-diesel-gnv.csv',
@@ -330,6 +453,32 @@ export const refreshAnpFuelPrices = onSchedule({
     await batch.commit();
     imported += Math.min(400, batchRows.length - offset);
   }
+  const recentRows = [...latest.values()].filter((row) => Date.now() - Date.parse(dateIso(row.date)) <= 35 * 24 * 60 * 60 * 1000);
+  const stateGroups = new Map<string, FuelRow[]>();
+  for (const row of recentRows) {
+    const key = `${row.uf}_${row.product}`;
+    stateGroups.set(key, [...(stateGroups.get(key) ?? []), row]);
+  }
+  for (const [key, rows] of stateGroups) {
+    const prices = rows.map((row) => row.price);
+    const stations = [...rows].sort((a, b) => a.price - b.price).slice(0, 30).map((row) => ({
+      name: row.station,
+      address: [row.street, row.number, row.district].filter(Boolean).join(', '),
+      city: row.city,
+      brand: row.brand,
+      price: row.price,
+      collectedAt: row.date,
+    }));
+    await db.collection('fuelPriceStateSummaries').doc(key).set({
+      uf: rows[0].uf,
+      fuel: rows[0].product,
+      latestCollection: rows.map((row) => row.date).sort().at(-1) ?? null,
+      stationsSurveyed: rows.length,
+      averagePrice: Number((prices.reduce((sum, price) => sum + price, 0) / prices.length).toFixed(3)),
+      stations,
+      importedAt: FieldValue.serverTimestamp(),
+    });
+  }
   await db.collection('dataSourceStatus').doc('anpFuelPrices').set({
     source: 'Agência Nacional do Petróleo (ANP)',
     officialSourceUrl: 'https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/levantamento-de-precos-de-combustiveis-ultimas-semanas-pesquisadas/',
@@ -364,18 +513,66 @@ export const anpFuelPrices = onRequest({ region, cors: true }, async (request, r
     const date = parseBrazilianDate(String(row.collectedAt ?? ''));
     return date !== null && today - Date.parse(dateIso(date)) <= 35 * 24 * 60 * 60 * 1000;
   });
+  if (stations.length === 0) {
+    const summary = await db.collection('fuelPriceStateSummaries').doc(`${uf}_${fuel}`).get();
+    const stateData = summary.data();
+    if (stateData && Number(stateData.stationsSurveyed) > 0) {
+      response.set('Cache-Control', 'public, max-age=900, s-maxage=3600').status(200).json({
+        source: 'ANP', city, uf, fuel, scope: 'state',
+        latestCollection: stateData.latestCollection ?? null,
+        stationsSurveyed: stateData.stationsSurveyed ?? 0,
+        averagePrice: stateData.averagePrice ?? null,
+        stations: stateData.stations ?? [],
+      });
+      return;
+    }
+    const stateSnapshot = await db.collection(fuelPriceCollection)
+      .where('uf', '==', uf)
+      .where('product', '==', fuel)
+      .limit(1000)
+      .get();
+    const stateStations = stateSnapshot.docs.map((doc) => doc.data()).filter((row) => {
+      const date = parseBrazilianDate(String(row.collectedAt ?? ''));
+      return date !== null && today - Date.parse(dateIso(date)) <= 35 * 24 * 60 * 60 * 1000;
+    });
+    if (stateStations.length > 0) {
+      stateStations.sort((a, b) => Number(a.price) - Number(b.price));
+      const statePrices = stateStations.map((row) => Number(row.price)).filter(Number.isFinite);
+      response.set('Cache-Control', 'public, max-age=900, s-maxage=3600').status(200).json({
+        source: 'ANP', city, uf, fuel, scope: 'state',
+        latestCollection: stateStations.map((row) => String(row.collectedAt)).sort().at(-1) ?? null,
+        stationsSurveyed: stateStations.length,
+        averagePrice: statePrices.length ? Number((statePrices.reduce((sum, price) => sum + price, 0) / statePrices.length).toFixed(3)) : null,
+        stations: stateStations.slice(0, 30).map((row) => ({
+          name: row.station,
+          address: [row.street, row.number, row.district].filter(Boolean).join(', '),
+          city: row.city,
+          brand: row.brand,
+          price: row.price,
+          collectedAt: row.collectedAt,
+        })),
+      });
+      return;
+    }
+    response.set('Cache-Control', 'public, max-age=900, s-maxage=3600').status(200).json({
+      source: 'ANP', city, uf, fuel, scope: 'state', latestCollection: null,
+      stationsSurveyed: 0, averagePrice: null, stations: [],
+    });
+    return;
+  }
   stations.sort((a, b) => Number(a.price) - Number(b.price));
   const prices = stations.map((row) => Number(row.price)).filter(Number.isFinite);
   const average = prices.length ? prices.reduce((sum, price) => sum + price, 0) / prices.length : null;
   const latestDate = stations.map((row) => String(row.collectedAt)).sort().at(-1) ?? null;
   response.set('Cache-Control', 'public, max-age=900, s-maxage=3600').status(200).json({
-    source: 'ANP', city, uf, fuel,
+    source: 'ANP', city, uf, fuel, scope: 'city',
     latestCollection: latestDate,
     stationsSurveyed: stations.length,
     averagePrice: average === null ? null : Number(average.toFixed(3)),
     stations: stations.slice(0, 30).map((row) => ({
       name: row.station,
       address: [row.street, row.number, row.district].filter(Boolean).join(', '),
+      city: row.city,
       brand: row.brand,
       price: row.price,
       collectedAt: row.collectedAt,

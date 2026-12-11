@@ -11,6 +11,12 @@ export type NearbyPlace = {
   mapsUrl?: string;
   coordinates?: Coordinates;
   distanceMeters?: number;
+  rating?: number;
+  userRatingCount?: number;
+  phoneNumber?: string;
+  websiteUri?: string;
+  openNow?: boolean;
+  weekdayDescriptions?: string[];
 };
 
 type GooglePlace = {
@@ -20,7 +26,13 @@ type GooglePlace = {
   types?: string[];
   googleMapsUri?: string;
   location?: Coordinates;
+  rating?: number;
+  userRatingCount?: number;
+  nationalPhoneNumber?: string;
+  websiteUri?: string;
+  regularOpeningHours?: { openNow?: boolean; weekdayDescriptions?: string[] };
 };
+
 
 const googleTypes: Record<Exclude<ServiceCategory, 'Todos'>, string[]> = {
   Oficinas: ['car_repair'],
@@ -45,7 +57,7 @@ function requestHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Goog-Api-Key': placesApiKey,
-    'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.types,places.googleMapsUri,places.location',
+    'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.types,places.googleMapsUri,places.location,places.rating,places.userRatingCount,places.nationalPhoneNumber,places.websiteUri,places.regularOpeningHours',
   };
 
   if (Platform.OS === 'ios') {
@@ -93,8 +105,52 @@ export async function searchNearbyServices(
       mapsUrl: place.googleMapsUri,
       coordinates: place.location,
       distanceMeters,
+      rating: place.rating,
+      userRatingCount: place.userRatingCount,
+      phoneNumber: place.nationalPhoneNumber,
+      websiteUri: place.websiteUri,
+      openNow: place.regularOpeningHours?.openNow,
+      weekdayDescriptions: place.regularOpeningHours?.weekdayDescriptions,
     }];
   }).sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity));
+}
+
+export async function searchServicesByText(query: string, category: ServiceCategory, signal: AbortSignal): Promise<NearbyPlace[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) throw new Error('Digite uma cidade, bairro ou CEP com pelo menos 3 caracteres.');
+  const categoryQuery = category === 'Todos' ? 'serviços automotivos' : category.toLocaleLowerCase('pt-BR');
+  const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: requestHeaders(),
+    signal,
+    body: JSON.stringify({
+      textQuery: `${categoryQuery} em ${trimmed}`,
+      includedType: category === 'Todos' ? undefined : googleTypes[category][0],
+      strictTypeFiltering: category !== 'Todos',
+      maxResultCount: 20,
+      languageCode: 'pt-BR',
+      regionCode: 'BR',
+    }),
+  });
+  const data = await response.json() as { places?: GooglePlace[]; error?: { message?: string } };
+  if (!response.ok) throw new Error(data.error?.message ?? `A busca de locais falhou (${response.status}).`);
+  return (data.places ?? []).flatMap((place): NearbyPlace[] => {
+    if (!place.id || !place.displayName?.text) return [];
+    return [{
+      id: place.id,
+      name: place.displayName.text,
+      address: place.formattedAddress ?? '',
+      types: place.types ?? [],
+      mapsUrl: place.googleMapsUri,
+      coordinates: place.location,
+      rating: place.rating,
+      userRatingCount: place.userRatingCount,
+      phoneNumber: place.nationalPhoneNumber,
+      websiteUri: place.websiteUri,
+      openNow: place.regularOpeningHours?.openNow,
+      weekdayDescriptions: place.regularOpeningHours?.weekdayDescriptions,
+    }];
+  });
 }
 
 export function distanceLabel(distanceMeters?: number): string {

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ArrowRight, CarFront, ChevronRight, CircleGauge, Fuel, Plus, Sparkles, Wrench } from 'lucide-react-native';
 import { Label, SectionTitle, Surface } from '@/components/ui';
 import { subscribeExpenses, subscribeVehicles, type ExpenseRecord, type VehicleRecord } from '@/features/data/firestore-data';
@@ -14,14 +14,15 @@ export default function HomeScreen() {
   const [vehicles, setVehicles] = useState<VehicleRecord[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!uid) { setVehicles([]); setExpenses([]); setLoading(false); return; }
+    setLoading(true);
     let loadedVehicles = false; let loadedExpenses = false;
     const finishLoading = () => { if (loadedVehicles && loadedExpenses) setLoading(false); };
     const unsubscribeVehicles = subscribeVehicles(uid, (items) => { setVehicles(items); loadedVehicles = true; finishLoading(); }, () => { loadedVehicles = true; finishLoading(); });
     const unsubscribeExpenses = subscribeExpenses(uid, (items) => { setExpenses(items); loadedExpenses = true; finishLoading(); }, () => { loadedExpenses = true; finishLoading(); });
     return () => { unsubscribeVehicles(); unsubscribeExpenses(); };
-  }, [uid]);
+  }, [uid]));
   const currentMonth = new Date().toISOString().slice(0, 7);
   const monthExpenses = useMemo(() => expenses.filter((item) => item.date.startsWith(currentMonth)), [expenses, currentMonth]);
   const spentCents = monthExpenses.reduce((sum, item) => sum + item.amountCents, 0);
@@ -39,7 +40,7 @@ export default function HomeScreen() {
     </Surface>
 
     <SectionTitle title="Acesso rápido" />
-    <View style={styles.quickGrid}><QuickAction icon={<Fuel size={18} color={colors.highlight} />} title="Preços de combustível" onPress={() => router.push('/(tabs)/services')} /><QuickAction icon={<Wrench size={18} color={colors.highlight} />} title="Serviços próximos" onPress={() => router.push('/(tabs)/services')} /><QuickAction icon={<Plus size={18} color={colors.highlight} />} title="Registrar despesa" onPress={() => router.push('/expense/new')} /><QuickAction icon={<CarFront size={18} color={colors.highlight} />} title="Adicionar veículo" onPress={() => router.push('/vehicle/new')} /></View>
+    <View style={styles.quickGrid}><QuickAction icon={<Fuel size={18} color={colors.highlight} />} title="Preços de combustível" onPress={() => router.push('/(tabs)/fuel-prices')} /><QuickAction icon={<Wrench size={18} color={colors.highlight} />} title="Serviços próximos" onPress={() => router.push('/(tabs)/services')} /><QuickAction icon={<Plus size={18} color={colors.highlight} />} title="Registrar despesa" onPress={() => router.push('/expense/new')} /><QuickAction icon={<CarFront size={18} color={colors.highlight} />} title="Adicionar veículo" onPress={() => router.push('/vehicle/new')} /></View>
     {!uid ? <Pressable accessibilityRole="button" onPress={() => router.push('/auth')} style={styles.signIn}><Label style={styles.signInText}>Entre para sincronizar sua garagem</Label><ArrowRight size={15} color={colors.background} /></Pressable> : null}
     <View style={{ height: 100 }} />
   </ScrollView>;

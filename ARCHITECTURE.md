@@ -14,6 +14,7 @@ src/
     fuel/              Consulta de preços semanais da ANP
     notifications/     Permissão, token Expo Push e registro por usuário
     data/              Acesso ao Firestore e consulta de placa via Function
+    maintenance/       Programação de manutenção por veículo e lembretes próprios
 packages/              Futuro código compartilhado com web
     functions/             Firebase Functions: checkout, webhook e campanhas
 ```
@@ -31,7 +32,8 @@ packages/              Futuro código compartilhado com web
 - Preços de combustíveis são importados diariamente dos CSVs oficiais das quatro últimas semanas publicados pela ANP. A pesquisa de campo é semanal e amostral; resultados precisam mostrar data da coleta, quantidade pesquisada e fonte, e nunca podem ser rotulados como preço em tempo real.
 - Firebase Auth é a fonte da sessão. Perfis, veículos, despesas, clientes de parceiro, orçamentos e registros de venda são sincronizados no Firestore sob o UID do usuário, com regras de proprietário em `firestore.rules`. Cadastro de cobrança só registra intenção/status; até integrar Pagar.me, nenhum Pix/cartão é enviado.
 - Cadastro de conta exige nome, telefone, e-mail e senha. Após criar a credencial Firebase, o fluxo pede o primeiro veículo; a consulta de placa chama uma Firebase Function autenticada, que guarda a chave da Simples API no Secret Manager e devolve apenas os dados do veículo.
-- Push remoto usa `expo-notifications`: a pessoa concede permissão em Perfil, e o token Expo fica em `users/{uid}/pushTokens`. A entrega requer credenciais APNs/FCM configuradas no EAS e uma development build instalada.
+- Ao salvar um veículo, o app envia marca/modelo/ano ao Copiloto Carpedia pelo backend (sem placa), solicita uma vez a tabela do manual e guarda resposta, referências, limitações e etapas estruturadas no Firestore. A Function bloqueia solicitações paralelas e usa chave de idempotência estável por usuário/veículo. A linha do tempo não inventa itens quando a resposta não contém intervalos estruturados. A IA pode errar; confirme o manual e a versão. O usuário pode marcar etapas concluídas; lembretes por tempo dependem de uma data de manutenção conhecida e usam notificações locais. Alertas por quilometragem dependem de uma fonte confiável para atualizar o odômetro.
+- Push remoto usa `expo-notifications`: a pessoa concede permissão em Perfil, e o token Expo fica em `users/{uid}/pushTokens`. A entrega requer credenciais APNs/FCM configuradas no EAS e uma development build instalada. Notificações locais podem lembrar vencimentos de manutenção depois que a data-base é conhecida; não são push remoto.
 - O Firebase JS SDK dá um ponto de partida; capacidades nativas específicas (FCM, Crashlytics e App Check) exigem integração compatível e development build.
 - Funções financeiras rodam no dispositivo; no futuro serão isoladas em `packages/calculators` sem dependência de React Native.
 

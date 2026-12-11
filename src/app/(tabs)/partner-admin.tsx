@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, BadgeDollarSign, Building2, CalendarClock, ChevronRight, ClipboardList, CreditCard, Plus, Search, Users } from 'lucide-react-native';
 import { Label, SectionTitle, Surface } from '@/components/ui';
 import { subscribePartnerCustomers, subscribePartnerQuotes, subscribePartnerSales, type PartnerCustomerRecord, type PartnerQuoteRecord, type PartnerSaleRecord } from '@/features/data/firestore-data';
@@ -17,14 +17,14 @@ export default function PartnerAdminScreen() {
   const [quotes, setQuotes] = useState<PartnerQuoteRecord[]>([]);
   const [sales, setSales] = useState<PartnerSaleRecord[]>([]);
   const [loadError, setLoadError] = useState('');
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!uid) { setCustomers([]); setQuotes([]); setSales([]); return; }
     const handleError = (error: Error) => setLoadError(error.message);
     const stopCustomers = subscribePartnerCustomers(uid, setCustomers, handleError);
     const stopQuotes = subscribePartnerQuotes(uid, setQuotes, handleError);
     const stopSales = subscribePartnerSales(uid, setSales, handleError);
     return () => { stopCustomers(); stopQuotes(); stopSales(); };
-  }, [uid]);
+  }, [uid]));
   const pendingQuotes = quotes.filter((quote) => quote.status === 'Enviado').length;
   const pendingSales = sales.filter((sale) => sale.status === 'Pendente').length;
   const paidSalesCents = sales.filter((sale) => sale.status === 'Paga').reduce((sum, sale) => sum + sale.amountCents, 0);

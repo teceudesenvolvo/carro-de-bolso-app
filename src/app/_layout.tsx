@@ -49,12 +49,14 @@ export default function RootLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="auth" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="partner" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="partner-admin" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="services/[placeId]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="partner-admin/new-customer" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="partner-admin/new-quote" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="partner-admin/new-payment" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="vehicle/new" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="vehicle/[id]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="vehicle/maintenance" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="vehicle/history" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="expense/new" options={{ animation: 'slide_from_right' }} />
     </Stack>
   </>;
